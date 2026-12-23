@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Template Ujian & Redaksi - SMK NEGERI FYJ CHANNEL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body data-page="template">
+<div id="appHeaderMount"></div>
+
+<div class="admin-sidebar-layout">
+    <div id="appSidebarMount"></div>
+    <main class="admin-main">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+            <div>
+                <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-heading); margin: 0;">Template Ujian & Redaksi Berita Acara</h1>
+                <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Konfigurasi nama ujian, tahun ajaran, dan teks redaksi berita acara secara visual (WYSIWYG) dengan placeholder dinamis.</p>
+            </div>
+            <div>
+                <button type="button" class="btn btn-primary" onclick="createNewTemplate()">
+                    <i class="bi bi-plus-circle"></i> Tambah Template Ujian Baru
+                </button>
+            </div>
+        </div>
+
+        <!-- Pemilih Template Ujian -->
+        <div class="card" style="margin-bottom: 1.25rem; border-left: 4px solid var(--primary);">
+            <div class="card-body" style="padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                <div style="display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 280px;">
+                    <label class="form-label" for="selectAdminTemplate" style="margin-bottom: 0; font-weight: 700; white-space: nowrap;">
+                        <i class="bi bi-collection"></i> Pilih Template Ujian:
+                    </label>
+                    <select id="selectAdminTemplate" class="form-select" onchange="switchTemplate(this.value)" style="font-weight: 600; flex: 1;">
+                        <option value="">Memuat daftar template...</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="createNewTemplate()">
+                        <i class="bi bi-plus-lg"></i> Template Baru
+                    </button>
+                    <button type="button" id="btnDeleteTpl" class="btn btn-danger-soft btn-sm" onclick="confirmDeleteCurrentTemplate()" title="Hapus template yang dipilih">
+                        <i class="bi bi-trash"></i> Hapus
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <form id="formTemplateUjian" onsubmit="handleSaveTemplate(event)">
+            <input type="hidden" id="template_id" value="1">
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                    <span class="card-title" id="cardTitleTemplate"><i class="bi bi-file-earmark-richtext"></i> Konfigurasi Template & Redaksi Berita Acara</span>
+                    <span id="badgeTplMode" class="badge" style="background: #e0f2fe; color: #0369a1; font-size: 0.8rem;">Mode Edit</span>
+                </div>
+                <div class="card-body">
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="tpl_nama_ujian">Nama Ujian Resmi <span class="required">*</span></label>
+                            <input type="text" id="tpl_nama_ujian" class="form-control" value="Sumatif Akhir Semester (SAS) Ganjil" required oninput="updateLiveSimulation()">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="tpl_tahun_ajaran">Tahun Ajaran <span class="required">*</span></label>
+                            <input type="text" id="tpl_tahun_ajaran" class="form-control" list="list_tahun_ajaran_tpl" value="2026/2027" required oninput="updateLiveSimulation()">
+                            <datalist id="list_tahun_ajaran_tpl"></datalist>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="tpl_judul_ba">Judul Dokumen Berita Acara</label>
+                        <textarea id="tpl_judul_ba" class="form-control" rows="2" oninput="updateLiveSimulation()">BERITA ACARA 
+PENYELENGGARAAN SUMATIF AKHIR SEMESTER (SAS) GANJIL
+TAHUN AJARAN [tahun_ajaran]</textarea>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
+                            💡 Tekan <strong>Enter</strong> untuk membuat judul dalam beberapa baris (misal: baris 1 nama berita acara, baris 2 subjudul/tahun).
+                        </div>
+                    </div>
+
+                    <!-- REDAKSI BERITA ACARA UTUH (WYSIWYG / RICH TEXT EDITOR) -->
+                    <div class="form-group">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
+                            <div>
+                                <label class="form-label" style="margin-bottom: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-heading);">
+                                    📝 Redaksi Berita Acara (Editor Teks / WYSIWYG)
+                                </label>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                    Format teks secara bebas dan rapi. Tampilan di editor ini akan sama persis ketika diunduh sebagai PDF.
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="resetWysiwygToDefault()" style="font-size: 0.775rem;">
+                                    🔄 Standar Resmi
+                                </button>
+                                <button type="button" class="btn btn-secondary btn-sm" id="btnToggleSource" onclick="toggleHtmlSourceMode()" style="font-size: 0.775rem;">
+                                    💻 Mode HTML
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- WYSIWYG Editor Container -->
+                        <div class="wysiwyg-box" id="wysiwygBox">
+                            <!-- Toolbar Format Lengkap -->
+                            <div class="wysiwyg-toolbar" id="wysiwygToolbar">
+                                <div class="wysiwyg-toolgroup">
+                                    <button type="button" class="wysiwyg-btn" data-command="bold" title="Tebal (Ctrl+B)"><b>B</b></button>
+                                    <button type="button" class="wysiwyg-btn" data-command="italic" title="Miring (Ctrl+I)"><i>I</i></button>
+                                    <button type="button" class="wysiwyg-btn" data-command="underline" title="Garis Bawah (Ctrl+U)"><u>U</u></button>
+                                    <button type="button" class="wysiwyg-btn" data-command="strikeThrough" title="Coret"><s>S</s></button>
+                                </div>
+                                <div class="wysiwyg-divider"></div>
+                                <div class="wysiwyg-toolgroup">
+                                    <button type="button" class="wysiwyg-btn" data-command="justifyLeft" title="Rata Kiri">⫷</button>
+                                    <button type="button" class="wysiwyg-btn" data-command="justifyCenter" title="Rata Tengah">☰</button>
+                                    <button type="button" class="wysiwyg-btn" data-command="justifyRight" title="Rata Kanan">⫸</button>
+                                    <button type="button" class="wysiwyg-btn" data-command="justifyFull" title="Rata Kiri-Kanan (Justify)">𝄘</button>
+                                </div>
+                                <div class="wysiwyg-divider"></div>
+                                <div class="wysiwyg-toolgroup">
+                                    <button type="button" class="wysiwyg-btn" data-command="insertOrderedList" title="Penomoran Angka (1, 2, 3)">1.</button>
+                                    <button type="button" class="wysiwyg-btn" data-command="insertUnorderedList" title="Daftar Bullet (•)">•</button>
+                                    <button type="button" class="wysiwyg-btn" data-command="indent" title="Geser ke Dalam (Indent)">⇥</button>
+                                    <button type="button" class="wysiwyg-btn" data-command="outdent" title="Geser ke Luar (Outdent)">⇤</button>
+                                </div>
+                                <div class="wysiwyg-divider"></div>
+                                <div class="wysiwyg-toolgroup">
+                                    <button type="button" class="wysiwyg-btn" data-command="removeFormat" title="Hapus Format Pemformatan">🧹</button>
+                                </div>
+                            </div>
+
+                            <!-- Contenteditable Paper Canvas -->
+                            <div id="wysiwygCanvas" class="wysiwyg-content tracked-input" contenteditable="true" spellcheck="false"></div>
+                            <textarea id="wysiwygSource" class="wysiwyg-source tracked-input" style="display: none; width: 100%; min-height: 320px; font-family: monospace; font-size: 0.85rem; padding: 14px; border: none; outline: none; box-sizing: border-box; background: #0f172a; color: #f8fafc; line-height: 1.5;"></textarea>
+                            <input type="hidden" name="redaksi_isi" id="tpl_redaksi_isi" value="">
+                        </div>
+                    </div>
+
+                    <!-- Palet Variabel / Chip Dinamis -->
+                    <div class="form-group" style="margin-top: 1rem;">
+                        <label class="form-label" style="font-size: 0.85rem; margin-bottom: 0.35rem;">
+                            <i class="bi bi-tag-fill text-primary"></i> Sisipkan Variabel Dinamis (Klik untuk Menempelkan pada Posisi Kursor):
+                        </label>
+                        <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[hari]')">[hari]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[tanggal]')">[tanggal]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[tanggal_teks]')">[tanggal_teks]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[bulan]')">[bulan]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[tahun]')">[tahun]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[tahun_teks]')">[tahun_teks]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[nama_ujian]')">[nama_ujian]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[tahun_ajaran]')">[tahun_ajaran]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[jam_mulai]')">[jam_mulai]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[jam_selesai]')">[jam_selesai]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[sekolah]')">[sekolah]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[kelas]')">[kelas]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[mata_pelajaran]')">[mata_pelajaran]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[ruang]')">[ruang]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[peserta_seharusnya]')">[peserta_seharusnya]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[peserta_tidak_hadir]')">[peserta_tidak_hadir]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[peserta_hadir]')">[peserta_hadir]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[blangko_berita_acara]')">[blangko_berita_acara]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[blangko_daftar_hadir]')">[blangko_daftar_hadir]</span>
+                            <span class="badge-placeholder-click" onclick="insertPlaceholder('[catatan_pelaksanaan]')">[catatan_pelaksanaan]</span>
+                        </div>
+                    </div>
+
+                    <!-- Live Pratinjau Teks Berita Acara -->
+                    <div style="background: #ffffff; border: 1px solid var(--border); border-left: 4px solid #0284c7; padding: 1.25rem; border-radius: var(--radius-sm); margin: 1.5rem 0;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                            <span style="font-size: 0.875rem; font-weight: 700; color: #0369a1;">
+                                👁️ Live Simulasi Pratinjau Teks Berita Acara (Sama Persis dengan Hasil Unduhan PDF):
+                            </span>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">(Placeholder disimulasikan otomatis)</span>
+                        </div>
+                        <div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.45; color: #000; background: #fff; padding: 22px 28px; border-radius: 4px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.06); text-align: justify;">
+                            <div id="pvLiveJudul" style="text-align: center; font-weight: bold; margin-bottom: 14px; text-transform: uppercase; font-size: 12pt; line-height: 1.35; white-space: pre-line;">
+                                BERITA ACARA PENYELENGGARAAN UJIAN
+                            </div>
+                            <div id="pvLiveKonten"></div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem;">
+                            <input type="checkbox" id="tpl_aktif" value="1" checked>
+                            <strong>Template Aktif</strong> (Muncul di dropdown pilihan pengawas di formulir Berita Acara)
+                        </label>
+                    </div>
+
+                    <div style="margin-top: 1.5rem;">
+                        <button type="submit" id="btnSaveTemplate" class="btn btn-primary" style="padding: 0.75rem 1.5rem; font-size: 1rem;">
+                            <i class="bi bi-check-circle"></i> 💾 Simpan Perubahan Template
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </main>
+</div>
+
+<div id="appModalsMount"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+
+<script type="text/template" id="serverDataPayload">
+null
+</script>
+
+<script>
+// Template Redaksi Standar Resmi (Default Fallback)
+const DEFAULT_REDAKSI_HTML = `<p>Pada hari ini <strong>[hari]</strong>, tanggal <strong>[tanggal]</strong> bulan <strong>[bulan]</strong> tahun <strong>[tahun]</strong>:</p>
+<ol style="margin: 6px 0 12px 24px; padding: 0;">
+    <li style="margin-bottom: 8px;">Telah diselenggarakan <strong>[nama_ujian]</strong> Tahun Ajaran <strong>[tahun_ajaran]</strong> dari pukul <strong>[jam_mulai]</strong> sampai dengan pukul <strong>[jam_selesai]</strong> WITA.
+        <ul style="list-style-type: disc; margin: 4px 0 6px 20px; padding: 0;">
+            <li>Pada Sekolah: <strong>[sekolah]</strong></li>
+            <li>Kelas: <strong>[kelas]</strong></li>
+            <li>Mata Pelajaran: <strong>[mata_pelajaran]</strong></li>
+            <li>Ruang: <strong>[ruang]</strong></li>
+            <li>Jumlah Peserta Seharusnya: <strong>[peserta_seharusnya]</strong> orang</li>
+            <li>Jumlah Peserta yang Tidak Hadir: <strong>[peserta_tidak_hadir]</strong> orang</li>
+            <li>Jumlah Peserta yang Hadir: <strong>[peserta_hadir]</strong> orang</li>
+        </ul>
+    </li>
+    <li style="margin-bottom: 8px;">Telah dibagikan tautan soal ujian online untuk Mata Pelajaran <strong>[mata_pelajaran]</strong> di ruang <strong>[ruang]</strong> dengan disaksikan oleh para peserta, serta telah dibagikan lembar blangko berita acara sebanyak <strong>[blangko_berita_acara]</strong> eksemplar dan blangko daftar hadir sebanyak <strong>[blangko_daftar_hadir]</strong> eksemplar.</li>
+    <li style="margin-bottom: 8px;">Catatan selama pelaksanaan ujian (kendala teknis, kejadian khusus, atau keterangan lain):<br>
+        <em>[catatan_pelaksanaan]</em>
+    </li>
+</ol>
+<p style="margin-top: 15px;">Demikian Berita Acara ini dibuat dengan sesungguhnya.</p>`;
+
+let isSourceMode = false;
+let lastActiveField = null;
+
+const wysiwygCanvas = document.getElementById('wysiwygCanvas');
+const wysiwygSource = document.getElementById('wysiwygSource');
+const hiddenRedaksi = document.getElementById('tpl_redaksi_isi');
+const elJudul = document.getElementById('tpl_judul_ba');
+
+onDocumentReady(function() {
+    lastActiveField = wysiwygCanvas;
+
+    // Attach WYSIWYG Toolbar Events
+    document.querySelectorAll('.wysiwyg-btn[data-command]').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            var cmd = this.getAttribute('data-command');
+            if (isSourceMode) {
+                showGlobalNotificationDialog('Info', 'Nonaktifkan Mode HTML terlebih dahulu untuk menggunakan tombol pemformatan visual.', 'info');
+                return;
+            }
+            wysiwygCanvas.focus();
+            document.execCommand(cmd, false, null);
+            syncFromCanvas();
+        });
+    });
+
+    if (wysiwygCanvas) {
+        wysiwygCanvas.addEventListener('focus', function() { lastActiveField = wysiwygCanvas; });
+        wysiwygCanvas.addEventListener('input', syncFromCanvas);
+        wysiwygCanvas.addEventListener('keyup', syncFromCanvas);
+    }
+    if (wysiwygSource) {
+        wysiwygSource.addEventListener('focus', function() { lastActiveField = wysiwygSource; });
+        wysiwygSource.addEventListener('input', syncFromSource);
+        wysiwygSource.addEventListener('keyup', syncFromSource);
+    }
+    if (elJudul) {
+        elJudul.addEventListener('focus', function() { lastActiveField = elJudul; });
+        elJudul.addEventListener('input', updateLiveSimulation);
+    }
+
+    // Load initial data
+    window.AppStore.loadInitialData(function(data) {
+        if (!data) return;
+        window.AppStore.data = data;
+        renderTemplatesList(data.templates);
+
+        if (data.settings && data.settings.daftar_tahun_ajaran && Array.isArray(data.settings.daftar_tahun_ajaran)) {
+            var dl = document.getElementById('list_tahun_ajaran_tpl');
+            if (dl) {
+                dl.innerHTML = '';
+                data.settings.daftar_tahun_ajaran.forEach(function(th) {
+                    var opt = document.createElement('option');
+                    opt.value = th;
+                    dl.appendChild(opt);
+                });
+            }
+        }
+    });
+});
+
+// Sync from contenteditable to hidden input and source
+function syncFromCanvas() {
+    if (!wysiwygCanvas) return;
+    var html = wysiwygCanvas.innerHTML;
+    if (hiddenRedaksi) hiddenRedaksi.value = html;
+    if (wysiwygSource && !isSourceMode) wysiwygSource.value = html;
+    updateLiveSimulation();
+}
+
+// Sync from HTML source textarea to canvas and hidden input
+function syncFromSource() {
+    if (!wysiwygSource) return;
+    var html = wysiwygSource.value;
+    if (hiddenRedaksi) hiddenRedaksi.value = html;
+    if (wysiwygCanvas) wysiwygCanvas.innerHTML = html;
+    updateLiveSimulation();
+}
+
+// Toggle HTML Source Mode
+function toggleHtmlSourceMode() {
+    var btn = document.getElementById('btnToggleSource');
+    if (!btn || !wysiwygCanvas || !wysiwygSource) return;
+
+    isSourceMode = !isSourceMode;
+    if (isSourceMode) {
+        wysiwygSource.value = wysiwygCanvas.innerHTML;
+        wysiwygCanvas.style.display = 'none';
+        wysiwygSource.style.display = 'block';
+        btn.innerHTML = '👁️ Mode Visual';
+        btn.classList.replace('btn-secondary', 'btn-primary');
+        lastActiveField = wysiwygSource;
+        wysiwygSource.focus();
+    } else {
+        wysiwygCanvas.innerHTML = wysiwygSource.value;
+        wysiwygSource.style.display = 'none';
+        wysiwygCanvas.style.display = 'block';
+        btn.innerHTML = '💻 Mode HTML';
+        btn.classList.replace('btn-primary', 'btn-secondary');
+        lastActiveField = wysiwygCanvas;
+        wysiwygCanvas.focus();
+        syncFromCanvas();
+    }
+}
+
+// Reset to Default Official Redaksi
+function resetWysiwygToDefault() {
+    showGlobalConfirmDialog(
+        'Reset Redaksi Standar',
+        'Apakah Anda yakin ingin mengembalikan susunan redaksi berita acara ke format standar resmi?',
+        function() {
+            if (wysiwygCanvas) wysiwygCanvas.innerHTML = DEFAULT_REDAKSI_HTML;
+            if (wysiwygSource) wysiwygSource.value = DEFAULT_REDAKSI_HTML;
+            syncFromCanvas();
+            showGlobalNotificationDialog('Berhasil', 'Redaksi telah dikembalikan ke format standar.', 'success');
+        },
+        'Reset Format',
+        true
+    );
+}
+
+// Insert placeholder chip into active cursor
+function insertPlaceholder(placeholder) {
+    if (lastActiveField === elJudul) {
+        insertTextAtCursor(elJudul, placeholder);
+        updateLiveSimulation();
+        return;
+    }
+
+    if (isSourceMode && wysiwygSource) {
+        insertTextAtCursor(wysiwygSource, placeholder);
+        syncFromSource();
+        return;
+    }
+
+    if (wysiwygCanvas) {
+        wysiwygCanvas.focus();
+        var sel = window.getSelection();
+        if (sel && sel.rangeCount > 0) {
+            var range = sel.getRangeAt(0);
+            range.deleteContents();
+            var textNode = document.createTextNode(placeholder);
+            range.insertNode(textNode);
+            range.setStartAfter(textNode);
+            range.setEndAfter(textNode);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        } else {
+            wysiwygCanvas.innerHTML += placeholder;
+        }
+        syncFromCanvas();
+    }
+}
+
+function insertTextAtCursor(inputEl, text) {
+    inputEl.focus();
+    var start = inputEl.selectionStart || 0;
+    var end = inputEl.selectionEnd || 0;
+    var val = inputEl.value;
+    inputEl.value = val.substring(0, start) + text + val.substring(end);
+    inputEl.selectionStart = inputEl.selectionEnd = start + text.length;
+}
+
+// Live simulation with realistic sample values
+function updateLiveSimulation() {
+    var rawJudul = elJudul ? elJudul.value : 'BERITA ACARA PENYELENGGARAAN UJIAN';
+    var rawKonten = hiddenRedaksi ? hiddenRedaksi.value : (wysiwygCanvas ? wysiwygCanvas.innerHTML : '');
+
+    var namaUjian = document.getElementById('tpl_nama_ujian').value.trim() || 'Sumatif Akhir Semester (SAS) Ganjil';
+    var tahunAjaran = document.getElementById('tpl_tahun_ajaran').value.trim() || '2026/2027';
+    var namaSekolah = (window.AppStore.data && window.AppStore.data.settings && window.AppStore.data.settings.nama_sekolah) || 'SMK NEGERI FYJ Channel';
+
+    var simVars = {
+        'hari': 'Senin',
+        'tanggal': '14',
+        'tanggal_teks': 'empat belas',
+        'bulan': 'Oktober',
+        'tahun': '2026',
+        'tahun_teks': 'dua ribu dua puluh enam',
+        'nama_ujian': namaUjian,
+        'tahun_ajaran': tahunAjaran,
+        'sekolah': namaSekolah,
+        'kelas': 'XII DKV',
+        'mata_pelajaran': 'Desain Komunikasi Visual',
+        'ruang': 'Lab DKV 1',
+        'jam_mulai': '07:30',
+        'jam_selesai': '09:30',
+        'peserta_seharusnya': '32',
+        'peserta_hadir': '32',
+        'peserta_tidak_hadir': '0',
+        'blangko_berita_acara': '1',
+        'blangko_daftar_hadir': '1',
+        'catatan_pelaksanaan': 'Pelaksanaan ujian berjalan aman, tertib, dan lancar.'
+    };
+
+    var simJudul = rawJudul;
+    for (var k in simVars) {
+        simJudul = simJudul.split('[' + k + ']').join(simVars[k]);
+    }
+    var pvJudul = document.getElementById('pvLiveJudul');
+    if (pvJudul) pvJudul.textContent = simJudul;
+
+    var simKonten = rawKonten;
+    for (var k2 in simVars) {
+        var re = new RegExp('\\[' + k2 + '\\]', 'gi');
+        simKonten = simKonten.replace(re, simVars[k2]);
+    }
+    var pvKonten = document.getElementById('pvLiveKonten');
+    if (pvKonten) pvKonten.innerHTML = simKonten;
+}
+
+
+function cleanRedaksiString(rawHtml) {
+    if (!rawHtml) return DEFAULT_REDAKSI_HTML;
+    return String(rawHtml)
+        .replace(/<p[^>]*>\s*Yang membuat berita acara\s*:\s*<\/p>/gi, '')
+        .replace(/\s*\([^)]*\[tanggal_teks\][^)]*\)/gi, '')
+        .replace(/\s*\([^)]*\[tahun_teks\][^)]*\)/gi, '')
+        .replace(/(tanggal\s*<strong>\d+<\/strong>)\s*\([^)]*\)/gi, '$1')
+        .replace(/(tahun\s*<strong>\d+<\/strong>)\s*\([^)]*\)/gi, '$1')
+        .replace(/&nbsp;\s*:/g, ':')
+        .replace(/&nbsp;\s+bulan/g, ' bulan')
+        .trim();
+}
+
+function renderTemplatesList(templates, selectIdToActive) {
+    var sel = document.getElementById('selectAdminTemplate');
+    if (!sel) return;
+    sel.innerHTML = '';
+    if (!templates || templates.length === 0) {
+        sel.innerHTML = '<option value="">(Belum ada template ujian)</option>';
+        createNewTemplate();
+        return;
+    }
+    var foundId = null;
+    templates.forEach(function(tpl) {
+        var opt = document.createElement('option');
+        opt.value = tpl.id;
+        var statusLabel = (String(tpl.aktif) === '1' || tpl.aktif === true || tpl.aktif === undefined || tpl.aktif === null) ? ' [Aktif]' : ' [Nonaktif]';
+        opt.textContent = (tpl.nama_ujian || 'Template #' + tpl.id) + ' (' + (tpl.tahun_ajaran || '-') + ')' + statusLabel;
+        sel.appendChild(opt);
+        if (selectIdToActive && String(tpl.id) === String(selectIdToActive)) {
+            foundId = tpl.id;
+        } else if (!foundId && (String(tpl.aktif) === '1' || tpl.aktif === true)) {
+            foundId = tpl.id;
+        }
+    });
+    var targetId = foundId || templates[0].id;
+    sel.value = targetId;
+    switchTemplate(targetId);
+}
+
+function switchTemplate(tplId) {
+    if (!tplId) return;
+    var templates = (window.AppStore.data && window.AppStore.data.templates) || [];
+    var tpl = templates.find(function(t) { return String(t.id) === String(tplId); });
+    if (!tpl) return;
+
+    document.getElementById('template_id').value = tpl.id;
+    document.getElementById('tpl_nama_ujian').value = tpl.nama_ujian || '';
+    document.getElementById('tpl_tahun_ajaran').value = tpl.tahun_ajaran || (window.AppStore.data && window.AppStore.data.settings && window.AppStore.data.settings.tahun_ajaran_aktif) || '2026/2027';
+    document.getElementById('tpl_judul_ba').value = tpl.judul_berita_acara || 'BERITA ACARA \r\nPENYELENGGARAAN SUMATIF AKHIR SEMESTER (SAS) GANJIL\r\nTAHUN AJARAN [tahun_ajaran]';
+    document.getElementById('tpl_aktif').checked = (tpl.aktif === undefined || tpl.aktif === null || String(tpl.aktif) === '1' || tpl.aktif === true);
+
+    var initHtml = cleanRedaksiString(tpl.redaksi_isi);
+    if (wysiwygCanvas) wysiwygCanvas.innerHTML = initHtml;
+    if (hiddenRedaksi) hiddenRedaksi.value = initHtml;
+    if (wysiwygSource) wysiwygSource.value = initHtml;
+
+    var badge = document.getElementById('badgeTplMode');
+    if (badge) {
+        badge.textContent = 'Mode Edit: #' + tpl.id;
+        badge.style.background = '#e0f2fe';
+        badge.style.color = '#0369a1';
+    }
+    var title = document.getElementById('cardTitleTemplate');
+    if (title) {
+        title.innerHTML = '<i class="bi bi-file-earmark-richtext"></i> Edit Template Ujian: ' + (tpl.nama_ujian || ('#' + tpl.id));
+    }
+    var btnDel = document.getElementById('btnDeleteTpl');
+    if (btnDel) btnDel.style.display = 'inline-flex';
+
+    syncFromCanvas();
+}
+
+function createNewTemplate() {
+    document.getElementById('template_id').value = '';
+    document.getElementById('tpl_nama_ujian').value = '';
+    document.getElementById('tpl_nama_ujian').placeholder = 'Contoh: Penilaian Akhir Semester (PAS) Genap';
+    var defaultThn = (window.AppStore.data && window.AppStore.data.settings && window.AppStore.data.settings.tahun_ajaran_aktif) || '2026/2027';
+    document.getElementById('tpl_tahun_ajaran').value = defaultThn;
+    document.getElementById('tpl_judul_ba').value = 'BERITA ACARA\r\nPENYELENGGARAAN [nama_ujian]\r\nTAHUN AJARAN [tahun_ajaran]';
+    document.getElementById('tpl_aktif').checked = true;
+
+    var initHtml = cleanRedaksiString(DEFAULT_REDAKSI_HTML);
+    if (wysiwygCanvas) wysiwygCanvas.innerHTML = initHtml;
+    if (hiddenRedaksi) hiddenRedaksi.value = initHtml;
+    if (wysiwygSource) wysiwygSource.value = initHtml;
+
+    var sel = document.getElementById('selectAdminTemplate');
+    if (sel) sel.value = '';
+
+    var badge = document.getElementById('badgeTplMode');
+    if (badge) {
+        badge.textContent = 'Mode Tambah Baru';
+        badge.style.background = '#dcfce7';
+        badge.style.color = '#15803d';
+    }
+    var title = document.getElementById('cardTitleTemplate');
+    if (title) {
+        title.innerHTML = '<i class="bi bi-plus-circle-fill"></i> Tambah Template Ujian Baru';
+    }
+    var btnDel = document.getElementById('btnDeleteTpl');
+    if (btnDel) btnDel.style.display = 'none';
+
+    syncFromCanvas();
+    document.getElementById('tpl_nama_ujian').focus();
+}
+
+function confirmDeleteCurrentTemplate() {
+    var tplId = document.getElementById('template_id').value;
+    if (!tplId) {
+        showGlobalNotificationDialog('Info', 'Pilih template yang ingin dihapus terlebih dahulu.', 'info');
+        return;
+    }
+    var templates = (window.AppStore.data && window.AppStore.data.templates) || [];
+    if (templates.length <= 1) {
+        showGlobalNotificationDialog('Peringatan', 'Sistem membutuhkan minimal 1 template ujian. Anda tidak dapat menghapus template terakhir.', 'warning');
+        return;
+    }
+    var tpl = templates.find(function(t) { return String(t.id) === String(tplId); });
+    var nama = (tpl && tpl.nama_ujian) || ('ID #' + tplId);
+
+    showGlobalConfirmDialog(
+        'Hapus Template Ujian',
+        'Apakah Anda yakin ingin menghapus template ujian "' + nama + '"? Berita acara yang telah dibuat sebelumnya tetap tersimpan.',
+        function() {
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    if (res && res.success) {
+                        showGlobalNotificationDialog('Berhasil', res.message || 'Template ujian berhasil dihapus.', 'success');
+                        reloadTemplatesData();
+                    } else {
+                        showGlobalNotificationDialog('Gagal', (res && res.message) || 'Gagal menghapus template.', 'danger');
+                    }
+                })
+                .withFailureHandler(function(err) {
+                    showGlobalNotificationDialog('Gagal', err.message || err, 'danger');
+                })
+                .apiDeleteTemplate(tplId);
+        },
+        'Hapus Template',
+        true
+    );
+}
+
+function reloadTemplatesData(selectIdAfter) {
+    if (window.AppStore && window.AppStore.clearClientCache) window.AppStore.clearClientCache();
+    window.AppStore.loadInitialData(function(data) {
+        if (data) {
+            window.AppStore.data = data;
+            renderTemplatesList(data.templates, selectIdAfter);
+        }
+    }, true);
+}
+
+
+function handleSaveTemplate(e) {
+    e.preventDefault();
+    syncFromCanvas();
+
+    var namaUjian = document.getElementById('tpl_nama_ujian').value.trim();
+    if (!namaUjian) {
+        showGlobalNotificationDialog('Peringatan', 'Nama Ujian Resmi wajib diisi.', 'warning');
+        document.getElementById('tpl_nama_ujian').focus();
+        return;
+    }
+
+    var btn = document.getElementById('btnSaveTemplate');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Menyimpan...';
+
+    var isNew = !document.getElementById('template_id').value;
+    var payload = {
+        id: document.getElementById('template_id').value || null,
+        nama_ujian: namaUjian,
+        tahun_ajaran: document.getElementById('tpl_tahun_ajaran').value.trim(),
+        judul_berita_acara: document.getElementById('tpl_judul_ba').value,
+        redaksi_isi: document.getElementById('tpl_redaksi_isi').value,
+        aktif: document.getElementById('tpl_aktif').checked ? 1 : 0
+    };
+
+    google.script.run
+        .withSuccessHandler(function(res) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> 💾 Simpan Perubahan Template';
+            var savedId = (res && res.id) ? res.id : payload.id;
+            var msg = isNew ? 'Template ujian baru berhasil dibuat dan disimpan!' : 'Perubahan template ujian berhasil disimpan!';
+            showGlobalNotificationDialog('Berhasil', msg, 'success');
+            reloadTemplatesData(savedId);
+        })
+        .withFailureHandler(function(err) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> 💾 Simpan Perubahan Template';
+            showGlobalNotificationDialog('Gagal', err.message || err, 'danger');
+        })
+        .apiSaveTemplate(payload);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arsip Daftar Hadir &amp; Berita Acara - SMK NEGERI FYJ CHANNEL</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+    <style>
+        .dhba-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+        .dhba-stat-card {
+            padding: 1.1rem;
+            text-align: center;
+        }
+        .dhba-stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .dhba-stat-value {
+            font-size: 1.7rem;
+            font-weight: 800;
+            margin-top: 0.25rem;
+        }
+        .zip-action-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 0.85rem 1.1rem;
+            margin-bottom: 1.25rem;
+        }
+        .zip-info-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .zip-icon-box {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #2563eb;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .zip-progress-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.72);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .zip-progress-card {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 1.5rem;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        .zip-progress-track {
+            width: 100%;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 0.85rem 0 0.5rem 0;
+        }
+        .zip-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #2563eb, #10b981);
+            transition: width 0.25s ease;
+        }
+        @media (max-width: 768px) {
+            .dhba-stat-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.55rem;
+            }
+            .dhba-stat-card {
+                padding: 0.7rem 0.5rem;
+            }
+            .dhba-stat-value {
+                font-size: 1.25rem;
+            }
+        }
+    </style>
+</head>
+<body data-page="arsip-dhba">
+<div id="appHeaderMount"></div>
+
+<div class="admin-sidebar-layout">
+    <div id="appSidebarMount"></div>
+    <main class="admin-main">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h1 style="font-size: 1.45rem; font-weight: 800; color: var(--text-heading); margin: 0;">Arsip Daftar Hadir dan Berita Acara</h1>
+                <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Pusat arsip terpadu, pencocokan kelengkapan dokumen DH &amp; BA, pratinjau A4, serta unduh PDF massal ZIP</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                <label class="auto-refresh-pill" title="Tarik ulang data arsip &amp; rekonsiliasi dari database setiap 15 detik">
+                    <input type="checkbox" id="chkAutoRefreshDHBA" checked onchange="toggleAutoRefreshDHBA(this.checked)">
+                    <span>Auto-Refresh 15d</span>
+                </label>
+                <a href="dhba.html" target="_top" onclick="navigateTo('dhba'); return false;" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-circle"></i> Input DHBA Baru
+                </a>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportArsipDHBAExcel()">
+                    <i class="bi bi-file-earmark-excel"></i> Ekspor Excel
+                </button>
+                <button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmResetAllDocs()">
+                    <i class="bi bi-trash3"></i> Reset Hapus Semua
+                </button>
+            </div>
+        </div>
+
+        <!-- Ringkasan Statistik -->
+        <div class="dhba-stat-grid">
+            <div class="card dhba-stat-card">
+                <div class="dhba-stat-label">Total Sesi Terdata</div>
+                <div class="dhba-stat-value" style="color: var(--primary);" id="statTotalSesi">0</div>
+            </div>
+            <div class="card dhba-stat-card">
+                <div class="dhba-stat-label">Sesi Lengkap (DH &amp; BA)</div>
+                <div class="dhba-stat-value" style="color: #10b981;" id="statLengkap">0</div>
+            </div>
+            <div class="card dhba-stat-card">
+                <div class="dhba-stat-label">Sesi Belum Lengkap</div>
+                <div class="dhba-stat-value" style="color: #ef4444;" id="statBelum">0</div>
+            </div>
+            <div class="card dhba-stat-card">
+                <div class="dhba-stat-label">Total Dokumen Arsip</div>
+                <div class="dhba-stat-value" style="color: #4f46e5;" id="statTotalDocs">0</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted);" id="statDocsBreakdown">0 DH &bull; 0 BA</div>
+            </div>
+        </div>
+
+        <!-- Horizontal Filter Bar -->
+        <div class="horizontal-filter-card">
+            <div class="horizontal-filter-item">
+                <label>Pencarian Kata Kunci</label>
+                <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="Mapel, kelas, ruang, pengawas..." oninput="applyDHBAFilters()">
+            </div>
+            <div class="horizontal-filter-item" style="max-width: 220px;">
+                <label>Filter Jenis Arsip</label>
+                <select id="filterJenisArsip" class="form-select form-select-sm" onchange="applyDHBAFilters()">
+                    <option value="all">Semua Arsip (DH &amp; BA)</option>
+                    <option value="dh">Arsip Daftar Hadir (DH)</option>
+                    <option value="ba">Arsip Berita Acara (BA)</option>
+                    <option value="lengkap">Sesi Lengkap (DH &amp; BA)</option>
+                    <option value="belum">Sesi Belum Lengkap</option>
+                </select>
+            </div>
+            <div class="horizontal-filter-item" style="max-width: 170px;">
+                <label>Tanggal Ujian</label>
+                <input type="date" id="filterTanggal" class="form-control form-control-sm" onchange="applyDHBAFilters()">
+            </div>
+            <div class="horizontal-filter-item" style="max-width: 185px;">
+                <label>Kelas</label>
+                <select id="filterKelas" class="form-select form-select-sm" onchange="applyDHBAFilters()">
+                    <option value="">Semua Kelas</option>
+                </select>
+            </div>
+            <div style="display: flex; align-items: flex-end; gap: 0.4rem;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="resetDHBAFilters()" title="Reset Filter">
+                    <i class="bi bi-arrow-counterclockwise"></i> Reset
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="refreshDHBAFromDb(true)" title="Muat Ulang Data">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bar Unduh Sekaligus ZIP -->
+        <div class="zip-action-bar">
+            <div class="zip-info-wrap">
+                <div class="zip-icon-box"><i class="bi bi-file-earmark-zip-fill"></i></div>
+                <div>
+                    <div style="font-size: 0.9rem; font-weight: 700; color: #1e3a8a;">Unduh Sekaligus Berupa File ZIP (PDF A4)</div>
+                    <div style="font-size: 0.78rem; color: #475569;" id="zipTargetSummary">Centang baris di tabel atau langsung klik untuk mengunduh semua dokumen sesuai filter aktif.</div>
+                </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleSelectAllVisible(true)">
+                    <i class="bi bi-check2-all"></i> Pilih Semua
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="clearAllSelections()">
+                    <i class="bi bi-x-lg"></i> Batal Pilih
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnDownloadBulkZip" onclick="downloadSelectedAsZip()" style="font-weight: 700;">
+                    <i class="bi bi-file-earmark-zip"></i> Unduh Sekaligus File ZIP (<span id="zipDocCount">0</span> PDF)
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabel Gabungan Arsip & Rekonsiliasi -->
+        <div class="card">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                <span class="card-title"><i class="bi bi-archive"></i> Daftar Sesi &amp; Kelengkapan Arsip Dokumen</span>
+                <span class="badge" style="background:#e0e7ff; color:#4338ca; font-weight:700;" id="badgeSessionCount">0 Sesi</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table" style="font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th style="width: 36px; text-align: center;">
+                                <input type="checkbox" id="chkSelectAllHeader" onchange="toggleSelectAllVisible(this.checked)" title="Pilih semua baris tampil">
+                            </th>
+                            <th style="width: 38px;">No</th>
+                            <th>Tanggal</th>
+                            <th>Kelas &amp; Ruang</th>
+                            <th>Mata Pelajaran</th>
+                            <th>Pengawas</th>
+                            <th style="text-align: center;">Daftar Hadir (DH)</th>
+                            <th style="text-align: center;">Berita Acara (BA)</th>
+                            <th style="text-align: center;">Status Audit</th>
+                            <th style="text-align: center; width: 175px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableDHBABody">
+                        <tr><td colspan="10" style="text-align: center; padding: 2rem; color: var(--text-muted);"><i class="bi bi-arrow-repeat spin"></i> Memuat arsip DHBA...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal Progres Pembuatan ZIP -->
+<div id="zipProgressModal" class="zip-progress-overlay">
+    <div class="zip-progress-card">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <div class="zip-icon-box"><i class="bi bi-file-earmark-zip"></i></div>
+            <div>
+                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: #0f172a;">Membuat Arsip ZIP PDF A4</h3>
+                <div style="font-size: 0.8rem; color: #64748b;" id="zipProgressSubtitle">Menyiapkan dokumen dan Kop Surat...</div>
+            </div>
+        </div>
+        <div class="zip-progress-track">
+            <div class="zip-progress-fill" id="zipProgressFill"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 600; color: #475569;">
+            <span id="zipProgressStep">0 / 0 berkas</span>
+            <span id="zipProgressPercent">0%</span>
+        </div>
+        <div style="margin-top: 1rem; text-align: right;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="cancelZipExport()">Batalkan</button>
+        </div>
+    </div>
+</div>
+
+<!-- Staging offscreen container untuk html2pdf -->
+<div id="zipPdfStaging" style="position: fixed; top: -99999px; left: 0; width: 210mm; background: #ffffff; z-index: -1;"></div>
+
+<div id="appModalsMount"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+
+<script type="text/template" id="serverDataPayload">
+null
+</script>
+
+<script>
+var rawAbsensiList = [];
+var rawBeritaAcaraList = [];
+var combinedSessions = [];
+var filteredSessions = [];
+var selectedSessionKeys = {};
+var dhbaAutoRefreshTimer = null;
+var isDHBARefreshing = false;
+var cachedKopBase64 = null;
+var zipCancelRequested = false;
+
+onDocumentReady(function() {
+    loadDHBAData();
+    startAutoRefreshDHBA();
+    document.addEventListener('visibilitychange', function() {
+        var chk = document.getElementById('chkAutoRefreshDHBA');
+        if (!document.hidden && chk && chk.checked) {
+            refreshDHBAFromDb(false);
+        }
+    });
+});
+
+function startAutoRefreshDHBA() {
+    if (dhbaAutoRefreshTimer) clearInterval(dhbaAutoRefreshTimer);
+    dhbaAutoRefreshTimer = setInterval(function() {
+        var chk = document.getElementById('chkAutoRefreshDHBA');
+        if (!document.hidden && chk && chk.checked) {
+            refreshDHBAFromDb(false);
+        }
+    }, 15000);
+}
+
+function toggleAutoRefreshDHBA(enabled) {
+    if (enabled) {
+        refreshDHBAFromDb(true);
+        startAutoRefreshDHBA();
+    } else if (dhbaAutoRefreshTimer) {
+        clearInterval(dhbaAutoRefreshTimer);
+        dhbaAutoRefreshTimer = null;
+    }
+}
+
+function loadDHBAData() {
+    window.AppStore.loadInitialData(function(data) {
+        if (!data) return;
+        window.AppStore.data = data;
+        populateClassFilter(data.classes || []);
+        ingestDHBAData(data.absensi || [], data.berita_acara || []);
+    });
+}
+
+function refreshDHBAFromDb(showToastOnDone) {
+    if (isDHBARefreshing) return;
+    isDHBARefreshing = true;
+    google.script.run
+        .withSuccessHandler(function(res) {
+            isDHBARefreshing = false;
+            if (res && res.success !== false) {
+                if (window.AppStore && window.AppStore.data) {
+                    window.AppStore.data.absensi = res.absensi || [];
+                    window.AppStore.data.berita_acara = res.berita_acara || [];
+                    if (res.classes) window.AppStore.data.classes = res.classes;
+                }
+                if (res.classes) populateClassFilter(res.classes);
+                ingestDHBAData(res.absensi || [], res.berita_acara || []);
+                if (showToastOnDone) {
+                    showGlobalToast('Data arsip DHBA berhasil diperbarui dari database.', 'success');
+                }
+            }
+        })
+        .withFailureHandler(function() {
+            isDHBARefreshing = false;
+        })
+        .apiGetDHBAData(!!showToastOnDone);
+}
+
+function populateClassFilter(classes) {
+    var sel = document.getElementById('filterKelas');
+    if (!sel) return;
+    var prev = sel.value;
+    var opts = '<option value="">Semua Kelas</option>';
+    (classes || []).forEach(function(c) {
+        opts += '<option value="' + escapeHtml(String(c.id)) + '">' + escapeHtml(c.nama_kelas) + '</option>';
+    });
+    sel.innerHTML = opts;
+    if (prev) sel.value = prev;
+}
+
+function buildSessionKey(rec) {
+    var tgl = normalizeDateKey(rec.tanggal_ujian);
+    var cid = String(rec.class_id || rec.nama_kelas || '').trim().toLowerCase();
+    var mapel = String(rec.mata_pelajaran || '').trim().toLowerCase();
+    return tgl + '||' + cid + '||' + mapel;
+}
+
+function normalizeDateKey(val) {
+    if (!val) return '';
+    var s = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var d = new Date(s);
+    if (!isNaN(d.getTime())) {
+        var yyyy = d.getFullYear();
+        var mm = ('0' + (d.getMonth() + 1)).slice(-2);
+        var dd = ('0' + d.getDate()).slice(-2);
+        return yyyy + '-' + mm + '-' + dd;
+    }
+    return s;
+}
+
+function ingestDHBAData(absensiList, baList) {
+    rawAbsensiList = absensiList || [];
+    rawBeritaAcaraList = baList || [];
+
+    var map = {};
+    rawAbsensiList.forEach(function(a) {
+        var key = buildSessionKey(a);
+        if (!map[key]) {
+            map[key] = {
+                key: key,
+                tanggal: normalizeDateKey(a.tanggal_ujian),
+                class_id: String(a.class_id || ''),
+                nama_kelas: a.nama_kelas || '-',
+                mata_pelajaran: a.mata_pelajaran || '-',
+                ruang: a.ruang || '-',
+                sesi: a.sesi || '1',
+                pengawas_1: a.nama_pengawas_1 || '-',
+                pengawas_2: a.nama_pengawas_2 || '',
+                dh: a,
+                ba: null
+            };
+        } else {
+            map[key].dh = a;
+            if (!map[key].ruang || map[key].ruang === '-') map[key].ruang = a.ruang || '-';
+            if (!map[key].pengawas_1 || map[key].pengawas_1 === '-') map[key].pengawas_1 = a.nama_pengawas_1 || '-';
+        }
+    });
+
+    rawBeritaAcaraList.forEach(function(b) {
+        var key = buildSessionKey(b);
+        if (!map[key]) {
+            map[key] = {
+                key: key,
+                tanggal: normalizeDateKey(b.tanggal_ujian),
+                class_id: String(b.class_id || ''),
+                nama_kelas: b.nama_kelas || '-',
+                mata_pelajaran: b.mata_pelajaran || '-',
+                ruang: b.ruang || '-',
+                sesi: b.sesi || '1',
+                pengawas_1: b.nama_pengawas_1 || '-',
+                pengawas_2: b.nama_pengawas_2 || '',
+                dh: null,
+                ba: b
+            };
+        } else {
+            map[key].ba = b;
+            if (!map[key].ruang || map[key].ruang === '-') map[key].ruang = b.ruang || '-';
+            if (!map[key].pengawas_1 || map[key].pengawas_1 === '-') map[key].pengawas_1 = b.nama_pengawas_1 || '-';
+        }
+    });
+
+    combinedSessions = Object.keys(map).map(function(k) { return map[k]; }).sort(function(x, y) {
+        var cmpDate = (y.tanggal || '').localeCompare(x.tanggal || '');
+        if (cmpDate !== 0) return cmpDate;
+        return (x.nama_kelas || '').localeCompare(y.nama_kelas || '');
+    });
+
+    updateSummaryStats();
+    applyDHBAFilters();
+}
+
+function updateSummaryStats() {
+    var total = combinedSessions.length;
+    var lengkap = 0;
+    var belum = 0;
+    combinedSessions.forEach(function(s) {
+        if (s.dh && s.ba) lengkap++;
+        else belum++;
+    });
+
+    document.getElementById('statTotalSesi').textContent = total;
+    document.getElementById('statLengkap').textContent = lengkap;
+    document.getElementById('statBelum').textContent = belum;
+    document.getElementById('statTotalDocs').textContent = rawAbsensiList.length + rawBeritaAcaraList.length;
+    document.getElementById('statDocsBreakdown').innerHTML = rawAbsensiList.length + ' DH &bull; ' + rawBeritaAcaraList.length + ' BA';
+}
+
+function applyDHBAFilters() {
+    var kw = (document.getElementById('filterKeyword').value || '').trim().toLowerCase();
+    var jenis = document.getElementById('filterJenisArsip').value || 'all';
+    var tgl = document.getElementById('filterTanggal').value || '';
+    var kelasId = document.getElementById('filterKelas').value || '';
+
+    filteredSessions = combinedSessions.filter(function(s) {
+        if (jenis === 'dh' && !s.dh) return false;
+        if (jenis === 'ba' && !s.ba) return false;
+        if (jenis === 'lengkap' && !(s.dh && s.ba)) return false;
+        if (jenis === 'belum' && (s.dh && s.ba)) return false;
+
+        if (tgl && s.tanggal !== tgl) return false;
+        if (kelasId && String(s.class_id) !== String(kelasId)) return false;
+
+        if (kw) {
+            var haystack = [s.nama_kelas, s.mata_pelajaran, s.ruang, s.pengawas_1, s.pengawas_2, s.tanggal].join(' ').toLowerCase();
+            if (haystack.indexOf(kw) === -1) return false;
+        }
+        return true;
+    });
+
+    renderDHBATable();
+    updateZipTargetSummary();
+}
+
+function resetDHBAFilters() {
+    document.getElementById('filterKeyword').value = '';
+    document.getElementById('filterJenisArsip').value = 'all';
+    document.getElementById('filterTanggal').value = '';
+    document.getElementById('filterKelas').value = '';
+    applyDHBAFilters();
+}
+
+function renderDHBATable() {
+    var tbody = document.getElementById('tableDHBABody');
+    var badgeCount = document.getElementById('badgeSessionCount');
+    if (badgeCount) badgeCount.textContent = filteredSessions.length + ' Sesi';
+
+    if (filteredSessions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; padding: 2.25rem; color: var(--text-muted);">Belum ada arsip Daftar Hadir atau Berita Acara sesuai filter yang dipilih.</td></tr>';
+        syncHeaderCheckboxState();
+        return;
+    }
+
+    var html = '';
+    filteredSessions.forEach(function(s, idx) {
+        var checkedAttr = selectedSessionKeys[s.key] ? 'checked' : '';
+
+        var dhCell = s.dh
+            ? '<span class="badge" style="background:#dcfce7; color:#15803d;"><i class="bi bi-check-circle"></i> Ada (' + (s.dh.peserta_hadir || 0) + '/' + (s.dh.total_peserta || 0) + ')</span>'
+            : '<span class="badge" style="background:#fee2e2; color:#b91c1c;"><i class="bi bi-x-circle"></i> Tidak Ada</span>';
+
+        var photoCount = 0;
+        if (s.ba) {
+            if (typeof s.ba.photo_count === 'number') {
+                photoCount = s.ba.photo_count;
+            } else if (s.ba.foto_dokumentasi) {
+                try {
+                    var arr = typeof s.ba.foto_dokumentasi === 'string' ? JSON.parse(s.ba.foto_dokumentasi) : s.ba.foto_dokumentasi;
+                    if (Array.isArray(arr)) photoCount = arr.filter(Boolean).length;
+                } catch (e) {}
+            } else if (s.ba.has_photos) {
+                photoCount = 1;
+            }
+        }
+        var baCell = s.ba
+            ? '<span class="badge" style="background:#dcfce7; color:#15803d;"><i class="bi bi-check-circle"></i> Ada (Foto: ' + photoCount + ')</span>'
+            : '<span class="badge" style="background:#fee2e2; color:#b91c1c;"><i class="bi bi-x-circle"></i> Tidak Ada</span>';
+
+        var statusCell = (s.dh && s.ba)
+            ? '<span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;">Lengkap</span>'
+            : '<span class="badge" style="background:#fef3c7; color:#b45309; font-weight:700;">Belum Lengkap</span>';
+
+        var pengawasLabel = escapeHtml(s.pengawas_1 || '-');
+        if (s.pengawas_2 && s.pengawas_2.trim() && s.pengawas_2.trim() !== '-') {
+            pengawasLabel += '<div style="font-size:0.75rem; color:var(--text-muted);">2. ' + escapeHtml(s.pengawas_2) + '</div>';
+        }
+
+        var aksi = '';
+        if (s.dh) {
+            aksi += '<a href="' + buildPageHref('preview', { type: 'absensi', id: s.dh.id }) + '" target="_blank" class="btn btn-secondary btn-sm" title="Pratinjau Daftar Hadir (A4)" style="padding: 3px 7px; font-size: 0.75rem;"><i class="bi bi-clipboard-check"></i> DH</a> ';
+        }
+        if (s.ba) {
+            aksi += '<a href="' + buildPageHref('preview', { type: 'berita-acara', id: s.ba.id }) + '" target="_blank" class="btn btn-secondary btn-sm" title="Pratinjau Berita Acara (A4)" style="padding: 3px 7px; font-size: 0.75rem;"><i class="bi bi-file-earmark-text"></i> BA</a> ';
+        }
+        var dhIdArg = s.dh ? "'" + String(s.dh.id) + "'" : "''";
+        var baIdArg = s.ba ? "'" + String(s.ba.id) + "'" : "''";
+        aksi += '<button type="button" class="btn btn-danger-soft btn-sm" onclick="deleteSessionPair(' + dhIdArg + ',' + baIdArg + ')" title="Hapus Berkas Sesi Ini" style="padding: 3px 7px; font-size: 0.75rem;"><i class="bi bi-trash"></i></button>';
+
+        html += '<tr>' +
+            '<td style="text-align: center;"><input type="checkbox" class="chk-dhba-row" data-key="' + escapeHtml(s.key) + '" ' + checkedAttr + ' onchange="toggleRowSelection(this)"></td>' +
+            '<td>' + (idx + 1) + '</td>' +
+            '<td style="white-space: nowrap;">' + escapeHtml(s.tanggal || '-') + '</td>' +
+            '<td><strong>' + escapeHtml(s.nama_kelas) + '</strong><div style="font-size:0.75rem; color:var(--text-muted);">' + escapeHtml(s.ruang || '-') + ' &bull; Sesi ' + escapeHtml(s.sesi || '1') + '</div></td>' +
+            '<td>' + escapeHtml(s.mata_pelajaran) + '</td>' +
+            '<td>' + pengawasLabel + '</td>' +
+            '<td style="text-align: center;">' + dhCell + '</td>' +
+            '<td style="text-align: center;">' + baCell + '</td>' +
+            '<td style="text-align: center;">' + statusCell + '</td>' +
+            '<td style="text-align: center; white-space: nowrap;">' + aksi + '</td>' +
+            '</tr>';
+    });
+
+    tbody.innerHTML = html;
+    syncHeaderCheckboxState();
+}
+
+function toggleRowSelection(chk) {
+    var key = chk.getAttribute('data-key');
+    if (!key) return;
+    if (chk.checked) selectedSessionKeys[key] = true;
+    else delete selectedSessionKeys[key];
+    syncHeaderCheckboxState();
+    updateZipTargetSummary();
+}
+
+function toggleSelectAllVisible(checked) {
+    filteredSessions.forEach(function(s) {
+        if (checked) selectedSessionKeys[s.key] = true;
+        else delete selectedSessionKeys[s.key];
+    });
+    renderDHBATable();
+    updateZipTargetSummary();
+}
+
+function clearAllSelections() {
+    selectedSessionKeys = {};
+    renderDHBATable();
+    updateZipTargetSummary();
+}
+
+function syncHeaderCheckboxState() {
+    var hdr = document.getElementById('chkSelectAllHeader');
+    if (!hdr) return;
+    if (filteredSessions.length === 0) {
+        hdr.checked = false;
+        return;
+    }
+    var allChecked = filteredSessions.every(function(s) { return !!selectedSessionKeys[s.key]; });
+    hdr.checked = allChecked;
+}
+
+function collectTargetZipItems() {
+    var jenis = document.getElementById('filterJenisArsip').value || 'all';
+    var checkedKeys = Object.keys(selectedSessionKeys);
+    var useCheckedOnly = checkedKeys.length > 0;
+    var sourceSessions = useCheckedOnly
+        ? combinedSessions.filter(function(s) { return !!selectedSessionKeys[s.key]; })
+        : filteredSessions;
+
+    var items = [];
+    sourceSessions.forEach(function(s) {
+        if (s.dh && (jenis !== 'ba')) {
+            items.push({ type: 'absensi', id: s.dh.id, session: s });
+        }
+        if (s.ba && (jenis !== 'dh')) {
+            items.push({ type: 'berita-acara', id: s.ba.id, session: s });
+        }
+    });
+    return { items: items, fromSelection: useCheckedOnly, sessionCount: sourceSessions.length };
+}
+
+function updateZipTargetSummary() {
+    var res = collectTargetZipItems();
+    var countEl = document.getElementById('zipDocCount');
+    var sumEl = document.getElementById('zipTargetSummary');
+    if (countEl) countEl.textContent = res.items.length;
+    if (sumEl) {
+        var dhCount = res.items.filter(function(i) { return i.type === 'absensi'; }).length;
+        var baCount = res.items.filter(function(i) { return i.type === 'berita-acara'; }).length;
+        if (res.items.length === 0) {
+            sumEl.textContent = 'Belum ada berkas PDF yang cocok untuk diunduh.';
+        } else if (res.fromSelection) {
+            sumEl.innerHTML = '<strong>' + res.sessionCount + ' sesi dipilih:</strong> siap unduh <strong>' + res.items.length + ' file PDF</strong> (' + dhCount + ' Daftar Hadir, ' + baCount + ' Berita Acara).';
+        } else {
+            sumEl.innerHTML = 'Menggunakan <strong>semua sesi sesuai filter (' + res.sessionCount + ' sesi)</strong>: siap unduh <strong>' + res.items.length + ' file PDF</strong> (' + dhCount + ' DH, ' + baCount + ' BA).';
+        }
+    }
+}
+
+function deleteSessionPair(dhId, baId) {
+    showGlobalConfirmDialog(
+        'Konfirmasi Hapus Berkas Sesi',
+        'Apakah Anda yakin ingin menghapus berkas Daftar Hadir dan/atau Berita Acara pada sesi ini?',
+        function() {
+            google.script.run
+                .withSuccessHandler(function() {
+                    showGlobalNotificationDialog('Berhasil', 'Berkas sesi ujian berhasil dihapus dari database.', 'success');
+                    refreshDHBAFromDb(false);
+                })
+                .withFailureHandler(function(err) {
+                    showGlobalNotificationDialog('Gagal', 'Tidak dapat menghapus berkas: ' + (err.message || err), 'danger');
+                })
+                .apiDeleteDHBAPair(dhId || '', baId || '');
+        },
+        'Hapus Berkas',
+        true
+    );
+}
+
+function confirmResetAllDocs() {
+    showConfirmResetModal(
+        function() {
+            google.script.run
+                .withSuccessHandler(function() {
+                    selectedSessionKeys = {};
+                    showGlobalNotificationDialog('Berhasil', 'Seluruh arsip Daftar Hadir & Berita Acara berhasil dikosongkan.', 'success');
+                    refreshDHBAFromDb(false);
+                })
+                .apiDeleteAllDocs();
+        },
+        'Reset Hapus Semua Arsip DHBA',
+        'Tindakan ini akan mengosongkan seluruh riwayat Daftar Hadir dan Berita Acara beserta lampirannya. Apakah Anda yakin ingin melanjutkan?'
+    );
+}
+
+function exportArsipDHBAExcel() {
+    var filename = 'Rekap_Arsip_DHBA_' + new Date().toISOString().split('T')[0] + '.xlsx';
+    var headers = [
+        'No', 'Tanggal Ujian', 'Kelas', 'Mata Pelajaran', 'Ruang', 'Sesi',
+        'Pengawas 1', 'Pengawas 2', 'Status DH', 'Status BA', 'Status Kelengkapan',
+        'Hadir', 'Dispensasi', 'Izin', 'Sakit', 'Alpha/TH', 'Total Peserta'
+    ];
+    var rows = [];
+    filteredSessions.forEach(function(s, idx) {
+        var dhStatus = s.dh ? 'Ada' : 'Tidak Ada';
+        var baStatus = s.ba ? 'Ada' : 'Tidak Ada';
+        var audit = (s.dh && s.ba) ? 'Lengkap' : 'Belum Lengkap';
+        rows.push([
+            idx + 1,
+            s.tanggal || '-',
+            s.nama_kelas || '-',
+            s.mata_pelajaran || '-',
+            s.ruang || '-',
+            s.sesi || '1',
+            s.pengawas_1 || '-',
+            s.pengawas_2 || '-',
+            dhStatus,
+            baStatus,
+            audit,
+            s.dh ? (s.dh.peserta_hadir || 0) : '-',
+            s.dh ? (s.dh.peserta_dispensasi || 0) : '-',
+            s.dh ? (s.dh.peserta_izin || 0) : '-',
+            s.dh ? (s.dh.peserta_sakit || 0) : '-',
+            s.dh ? (s.dh.peserta_tidak_hadir || 0) : '-',
+            s.dh ? (s.dh.total_peserta || 0) : (s.ba ? (s.ba.peserta_seharusnya || 0) : '-')
+        ]);
+    });
+    downloadExcelXLS(filename, headers, rows);
+}
+
+/* =========================================================
+   BULK ZIP EXPORT ENGINE (Client-Side JSZip + html2pdf)
+   ========================================================= */
+function cancelZipExport() {
+    zipCancelRequested = true;
+    document.getElementById('zipProgressModal').style.display = 'none';
+}
+
+function updateZipProgress(done, total, subtitle) {
+    var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    document.getElementById('zipProgressFill').style.width = pct + '%';
+    document.getElementById('zipProgressStep').textContent = done + ' / ' + total + ' berkas';
+    document.getElementById('zipProgressPercent').textContent = pct + '%';
+    if (subtitle) document.getElementById('zipProgressSubtitle').textContent = subtitle;
+}
+
+function sanitizeFilePart(str) {
+    return String(str || 'TanpaNama')
+        .replace(/[\\/:*?"<>|]+/g, '')
+        .replace(/\s+/g, '_')
+        .substring(0, 45);
+}
+
+function formatTimeZip(val) {
+    if (!val) return '-';
+    var str = String(val).trim();
+    if (str.indexOf('1899-') !== -1 || str.indexOf('T') !== -1) {
+        var d = new Date(str);
+        if (!isNaN(d.getTime())) {
+            return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+        }
+    }
+    return str.length >= 5 ? str.substring(0, 5) : str;
+}
+
+function formatIndoDateZip(dateStr) {
+    if (!dateStr) return '-';
+    var d = new Date(dateStr);
+    if (isNaN(d.getTime())) return String(dateStr);
+    var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    return days[d.getDay()] + ', ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+function buildKopHtmlForZip(settings) {
+    var kopSrc = cachedKopBase64 || (settings && settings.kop_base64) || (settings && settings.kop_header);
+    if ((!settings || !settings.kop_mode || settings.kop_mode !== 'text') && kopSrc) {
+        return '<div class="kop-surat kop-surat-banner" style="margin-bottom: 12px; text-align:center;">' +
+               '<img src="' + kopSrc + '" class="kop-img-banner" style="width:100%; max-height:115px; object-fit:contain;">' +
+               '</div>';
+    }
+    var logoSrc = (settings && (settings.logo_base64 || settings.school_logo || settings.logo_path)) || '';
+    var imgTag = logoSrc ? '<img src="' + logoSrc + '" style="width:72px; height:72px; object-fit:contain;">' : '';
+    return '<div style="display:flex; align-items:center; justify-content:center; border-bottom:3px double #0f172a; padding-bottom:8px; margin-bottom:14px; gap:14px;">' +
+           imgTag +
+           '<div style="text-align:center; line-height:1.25;">' +
+           '<div style="font-size:11pt; font-weight:700;">' + escapeHtml((settings && settings.kop_baris_1) || 'PEMERINTAH PROVINSI') + '</div>' +
+           '<div style="font-size:11pt; font-weight:700;">' + escapeHtml((settings && settings.kop_baris_2) || 'DINAS PENDIDIKAN') + '</div>' +
+           '<div style="font-size:14pt; font-weight:800;">' + escapeHtml((settings && settings.nama_sekolah) || 'SMK NEGERI FYJ CHANNEL') + '</div>' +
+           '<div style="font-size:8.5pt;">' + escapeHtml((settings && settings.alamat_sekolah) || '') + '</div>' +
+           '</div></div>';
+}
+
+function normalizeAttendanceStatusCode(raw) {
+    var s = String(raw === undefined || raw === null ? 'H' : raw).trim().toLowerCase();
+    if (!s || s === 'hadir' || s === 'h') return 'H';
+    if (s === 'sakit' || s === 's') return 'S';
+    if (s === 'izin' || s === 'i') return 'I';
+    if (s === 'dispensasi' || s === 'dispen' || s === 'd') return 'D';
+    if (s === 'tidak hadir' || s === 'alpha' || s === 'alpa' || s === 'a') return 'A';
+    return 'H';
+}
+
+function buildAbsensiHtmlForZip(rec, settings) {
+    var students = [];
+    try {
+        students = typeof rec.data_siswa === 'string' ? JSON.parse(rec.data_siswa) : (rec.data_siswa || []);
+    } catch (e) {}
+
+    var rowsHtml = '';
+    students.forEach(function(st, idx) {
+        var ket = normalizeAttendanceStatusCode(st.status || st.kehadiran);
+        var ketColor = ket === 'H' ? '#15803d' : (ket === 'S' ? '#ca8a04' : (ket === 'I' ? '#0284c7' : (ket === 'D' ? '#2563eb' : '#dc2626')));
+        var ketText = ket === 'H' ? 'Hadir' : (ket === 'S' ? 'Sakit' : (ket === 'I' ? 'Izin' : (ket === 'D' ? 'Dispensasi' : 'Alpha')));
+        var sign = (ket === 'H' && st.ttd) ? '<img src="' + st.ttd + '" style="max-height:22px; max-width:75px;">' : '<span style="color:#64748b; font-size:8pt;">-</span>';
+        rowsHtml += '<tr>' +
+            '<td style="text-align:center; padding:4px; border:1px solid #334155;">' + (idx + 1) + '</td>' +
+            '<td style="text-align:center; padding:4px; border:1px solid #334155;">' + escapeHtml(st.nis || '-') + '</td>' +
+            '<td style="padding:4px 6px; border:1px solid #334155; font-weight:600;">' + escapeHtml(st.nama || '-') + '</td>' +
+            '<td style="text-align:center; padding:4px; border:1px solid #334155; font-weight:700; color:' + ketColor + ';">' + ketText + '</td>' +
+            '<td style="text-align:center; padding:4px; border:1px solid #334155;">' + sign + '</td>' +
+            '</tr>';
+    });
+
+    var sign1 = rec.ttd_pengawas_1 ? '<img src="' + rec.ttd_pengawas_1 + '" style="max-height:55px; max-width:140px;">' : '';
+    var sign2 = rec.ttd_pengawas_2 ? '<img src="' + rec.ttd_pengawas_2 + '" style="max-height:55px; max-width:140px;">' : '';
+    var hasP2 = !!(rec.nama_pengawas_2 && rec.nama_pengawas_2.trim() && rec.nama_pengawas_2.trim() !== '-');
+
+    var ttdBlock = hasP2
+        ? '<div style="display:flex; justify-content:space-between; font-size:9.5pt; margin-top:12px;">' +
+          '<div style="width:45%; text-align:center;"><div>Pengawas 1,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign1 + '</div><div style="font-weight:700;">' + escapeHtml(rec.nama_pengawas_1 || '-') + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(rec.nip_pengawas_1 || '-') + '</div></div>' +
+          '<div style="width:45%; text-align:center;"><div>Pengawas 2,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign2 + '</div><div style="font-weight:700;">' + escapeHtml(rec.nama_pengawas_2) + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(rec.nip_pengawas_2 || '-') + '</div></div>' +
+          '</div>'
+        : '<div style="display:flex; justify-content:flex-end; font-size:9.5pt; margin-top:12px;">' +
+          '<div style="width:45%; text-align:center;"><div>Pengawas,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign1 + '</div><div style="font-weight:700;">' + escapeHtml(rec.nama_pengawas_1 || '-') + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(rec.nip_pengawas_1 || '-') + '</div></div>' +
+          '</div>';
+
+    var jamMulai = formatTimeZip(rec.jam_mulai);
+    var jamSelesai = formatTimeZip(rec.jam_selesai);
+    var waktuStr = (jamMulai !== '-' && jamSelesai !== '-') ? (jamMulai + ' - ' + jamSelesai + ' WITA (Sesi ' + (rec.sesi || '1') + ')') : ('Sesi ' + (rec.sesi || '1'));
+
+    return '<div style="width:210mm; min-height:297mm; padding:12mm 14mm; background:#ffffff; color:#0f172a; font-family: Arial, sans-serif; box-sizing:border-box;">' +
+        buildKopHtmlForZip(settings) +
+        '<div style="text-align:center; margin-bottom:10px;">' +
+        '<div style="font-size:13pt; font-weight:800; text-transform:uppercase;">DAFTAR HADIR PESERTA</div>' +
+        '<div style="font-size:11pt; font-weight:700; text-transform:uppercase;">' + escapeHtml(rec.nama_ujian || 'SUMATIF AKHIR SEMESTER') + '</div>' +
+        '<div style="font-size:10.5pt; font-weight:700;">TAHUN AJARAN ' + escapeHtml(rec.tahun_ajaran || '2026/2027') + '</div>' +
+        '</div>' +
+        '<table style="width:100%; font-size:9.5pt; margin-bottom:8px; border-collapse:collapse;">' +
+        '<tr><td style="width:18%; font-weight:700;">Mata Pelajaran</td><td style="width:2%;">:</td><td style="width:38%; font-weight:700;">' + escapeHtml(rec.mata_pelajaran || '-') + '</td><td style="width:16%; font-weight:700;">Hari / Tanggal</td><td style="width:2%;">:</td><td>' + formatIndoDateZip(rec.tanggal_ujian) + '</td></tr>' +
+        '<tr><td style="font-weight:700;">Kelas</td><td>:</td><td style="font-weight:700;">' + escapeHtml(rec.nama_kelas || '-') + '</td><td style="font-weight:700;">Waktu / Sesi</td><td>:</td><td>' + waktuStr + '</td></tr>' +
+        '<tr><td style="font-weight:700;">Ruang Ujian</td><td>:</td><td>' + escapeHtml(rec.ruang || '-') + '</td><td></td><td></td><td></td></tr>' +
+        '</table>' +
+        '<table style="width:100%; border-collapse:collapse; font-size:9pt; margin-bottom:10px;">' +
+        '<thead><tr style="background:#f1f5f9;"><th style="width:32px; padding:4px; border:1px solid #334155;">No</th><th style="width:80px; padding:4px; border:1px solid #334155;">NIS</th><th style="padding:4px 6px; border:1px solid #334155; text-align:left;">Nama Siswa</th><th style="width:80px; padding:4px; border:1px solid #334155;">Kehadiran</th><th style="width:95px; padding:4px; border:1px solid #334155;">Tanda Tangan</th></tr></thead>' +
+        '<tbody>' + rowsHtml + '</tbody>' +
+        '</table>' +
+        '<table style="width:100%; font-size:9pt; border-collapse:collapse; margin-bottom:10px;">' +
+        '<tr style="background:#f8fafc; font-weight:700; text-align:center;"><td style="padding:4px; border:1px solid #334155;">Hadir (H)</td><td style="padding:4px; border:1px solid #334155;">Dispensasi (D)</td><td style="padding:4px; border:1px solid #334155;">Izin (I)</td><td style="padding:4px; border:1px solid #334155;">Sakit (S)</td><td style="padding:4px; border:1px solid #334155;">Tidak Hadir (A)</td><td style="padding:4px; border:1px solid #334155; background:#e2e8f0;">Total</td></tr>' +
+        '<tr style="text-align:center; font-weight:700;"><td style="padding:4px; border:1px solid #334155;">' + (rec.peserta_hadir || 0) + '</td><td style="padding:4px; border:1px solid #334155;">' + (rec.peserta_dispensasi || 0) + '</td><td style="padding:4px; border:1px solid #334155;">' + (rec.peserta_izin || 0) + '</td><td style="padding:4px; border:1px solid #334155;">' + (rec.peserta_sakit || 0) + '</td><td style="padding:4px; border:1px solid #334155;">' + (rec.peserta_tidak_hadir || 0) + '</td><td style="padding:4px; border:1px solid #334155; background:#f1f5f9;">' + (rec.total_peserta || 0) + '</td></tr>' +
+        '</table>' +
+        ttdBlock +
+        '</div>';
+}
+
+function buildBeritaAcaraHtmlForZip(recBA, settings, templates) {
+    var photos = [];
+    try {
+        photos = typeof recBA.foto_dokumentasi === 'string' ? JSON.parse(recBA.foto_dokumentasi) : (recBA.foto_dokumentasi || []);
+    } catch (e) {}
+
+    var schoolName = (settings && settings.nama_sekolah) || 'SMK NEGERI FYJ Channel';
+    var activeTpl = (templates || []).find(function(t) { return String(t.id) === String(recBA.template_id); }) || (templates || [])[0];
+    var redaksi = '';
+
+    if (activeTpl && activeTpl.redaksi_isi) {
+        var tplVars = {
+            hari: '-', tanggal: recBA.tanggal_ujian || '-', tanggal_teks: recBA.tanggal_ujian || '-',
+            bulan: '-', tahun: recBA.tahun_ajaran ? recBA.tahun_ajaran.split('/')[0] : '2026', tahun_teks: '',
+            nama_ujian: recBA.nama_ujian, tahun_ajaran: recBA.tahun_ajaran, sekolah: schoolName,
+            kelas: recBA.nama_kelas, mata_pelajaran: recBA.mata_pelajaran, ruang: recBA.ruang,
+            jam_mulai: formatTimeZip(recBA.jam_mulai), jam_selesai: formatTimeZip(recBA.jam_selesai),
+            peserta_seharusnya: recBA.peserta_seharusnya, peserta_hadir: recBA.peserta_hadir,
+            peserta_tidak_hadir: recBA.peserta_tidak_hadir,
+            blangko_berita_acara: recBA.blangko_berita_acara || 1,
+            blangko_daftar_hadir: recBA.blangko_daftar_hadir || 1,
+            catatan_pelaksanaan: recBA.catatan_pelaksanaan || 'Nihil'
+        };
+        if (recBA.tanggal_ujian) {
+            var d = new Date(recBA.tanggal_ujian);
+            if (!isNaN(d.getTime())) {
+                var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                tplVars.hari = days[d.getDay()] || '-';
+                tplVars.tanggal = d.getDate();
+                tplVars.tanggal_teks = d.getDate();
+                tplVars.bulan = months[d.getMonth()] || '-';
+                tplVars.tahun = d.getFullYear();
+            }
+        }
+        var rendered = activeTpl.redaksi_isi;
+        for (var vk in tplVars) {
+            rendered = rendered.replace(new RegExp('\\[' + vk + '\\]', 'gi'), tplVars[vk]);
+        }
+        redaksi = String(rendered)
+            .replace(/<p[^>]*>\s*Yang membuat berita acara\s*:\s*<\/p>/gi, '')
+            .replace(/\s*\([^)]*\[tanggal_teks\][^)]*\)/gi, '')
+            .replace(/\s*\([^)]*\[tahun_teks\][^)]*\)/gi, '')
+            .trim();
+    } else {
+        redaksi = '<p>Pada hari ini, tanggal <strong>' + formatIndoDateZip(recBA.tanggal_ujian) + '</strong>:</p>' +
+            '<ol style="margin-top:6px; margin-bottom:12px; padding-left:20px;">' +
+            '<li style="margin-bottom:8px;">Telah diselenggarakan <strong>' + escapeHtml(recBA.nama_ujian || '') + '</strong> Tahun Ajaran <strong>' + escapeHtml(recBA.tahun_ajaran || '') + '</strong> dari pukul <strong>' + formatTimeZip(recBA.jam_mulai) + '</strong> s.d. <strong>' + formatTimeZip(recBA.jam_selesai) + '</strong> WITA.' +
+            '<ul style="margin-top:4px; margin-left:18px; list-style-type:disc;">' +
+            '<li>Pada Sekolah: <strong>' + escapeHtml(schoolName) + '</strong></li>' +
+            '<li>Kelas: <strong>' + escapeHtml(recBA.nama_kelas || '-') + '</strong></li>' +
+            '<li>Mata Pelajaran: <strong>' + escapeHtml(recBA.mata_pelajaran || '-') + '</strong></li>' +
+            '<li>Ruang: <strong>' + escapeHtml(recBA.ruang || '-') + '</strong></li>' +
+            '<li>Jumlah Peserta Seharusnya: <strong>' + (recBA.peserta_seharusnya || 0) + '</strong> orang</li>' +
+            '<li>Jumlah Peserta Tidak Hadir: <strong>' + (recBA.peserta_tidak_hadir || 0) + '</strong> orang</li>' +
+            '<li>Jumlah Peserta Hadir: <strong>' + (recBA.peserta_hadir || 0) + '</strong> orang</li>' +
+            '</ul></li>' +
+            '<li style="margin-bottom:8px;">Blangko berita acara: <strong>' + (recBA.blangko_berita_acara || 1) + '</strong> eksemplar &amp; daftar hadir: <strong>' + (recBA.blangko_daftar_hadir || 1) + '</strong> eksemplar.</li>' +
+            '<li>Catatan pelaksanaan ujian:<br><em>' + escapeHtml(recBA.catatan_pelaksanaan || 'Nihil') + '</em></li></ol>' +
+            '<p>Demikian Berita Acara ini dibuat dengan sesungguhnya.</p>';
+    }
+
+    var sign1 = recBA.ttd_pengawas_1 ? '<img src="' + recBA.ttd_pengawas_1 + '" style="max-height:55px; max-width:140px;">' : '';
+    var sign2 = recBA.ttd_pengawas_2 ? '<img src="' + recBA.ttd_pengawas_2 + '" style="max-height:55px; max-width:140px;">' : '';
+    var hasP2 = !!(recBA.nama_pengawas_2 && recBA.nama_pengawas_2.trim() && recBA.nama_pengawas_2.trim() !== '-');
+    var ttdBlock = hasP2
+        ? '<div style="display:flex; justify-content:space-between; font-size:9.5pt; margin-top:16px;">' +
+          '<div style="width:45%; text-align:center;"><div>Pengawas 1,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign1 + '</div><div style="font-weight:700;">' + escapeHtml(recBA.nama_pengawas_1 || '-') + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(recBA.nip_pengawas_1 || '-') + '</div></div>' +
+          '<div style="width:45%; text-align:center;"><div>Pengawas 2,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign2 + '</div><div style="font-weight:700;">' + escapeHtml(recBA.nama_pengawas_2) + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(recBA.nip_pengawas_2 || '-') + '</div></div>' +
+          '</div>'
+        : '<div style="display:flex; justify-content:flex-end; font-size:9.5pt; margin-top:16px;">' +
+          '<div style="width:45%; text-align:center;"><div>Pengawas,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign1 + '</div><div style="font-weight:700;">' + escapeHtml(recBA.nama_pengawas_1 || '-') + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(recBA.nip_pengawas_1 || '-') + '</div></div>' +
+          '</div>';
+
+    var photosHtml = '';
+    for (var p = 0; p < 4; p++) {
+        if (photos[p]) {
+            photosHtml += '<div style="border:1px solid #cbd5e1; border-radius:6px; padding:4px; text-align:center; height:180px; background:#ffffff;">' +
+                '<img src="' + photos[p] + '" style="width:100%; height:148px; object-fit:cover; border-radius:4px;">' +
+                '<div style="font-size:8.5pt; color:#475569; margin-top:4px; font-weight:600;">Dokumentasi ' + (p + 1) + '</div></div>';
+        } else {
+            photosHtml += '<div style="border:1px dashed #cbd5e1; border-radius:6px; padding:6px; text-align:center; height:180px; display:flex; align-items:center; justify-content:center; background:#f8fafc;">' +
+                '<span style="font-size:9pt; color:#94a3b8;">Foto Dokumentasi ' + (p + 1) + '</span></div>';
+        }
+    }
+
+    var page1 = '<div style="width:210mm; min-height:297mm; padding:12mm 14mm; background:#ffffff; color:#0f172a; font-family: Arial, sans-serif; box-sizing:border-box; page-break-after:always;">' +
+        buildKopHtmlForZip(settings) +
+        '<div style="text-align:center; margin-bottom:14px;">' +
+        '<div style="font-size:13pt; font-weight:800; text-transform:uppercase;">BERITA ACARA PENYELENGGARAAN UJIAN</div>' +
+        '<div style="font-size:11pt; font-weight:700; text-transform:uppercase;">' + escapeHtml(recBA.nama_ujian || 'SUMATIF AKHIR SEMESTER') + '</div>' +
+        '<div style="font-size:10.5pt; font-weight:700;">TAHUN AJARAN ' + escapeHtml(recBA.tahun_ajaran || '2026/2027') + '</div>' +
+        '</div>' +
+        '<div style="font-size:10pt; line-height:1.55; text-align:justify;">' + redaksi + '</div>' +
+        '<div style="margin-top:16px; font-weight:700; font-size:10pt;">Yang membuat berita acara:</div>' +
+        ttdBlock +
+        '</div>';
+
+    var page2 = '<div style="width:210mm; min-height:297mm; padding:12mm 14mm; background:#ffffff; color:#0f172a; font-family: Arial, sans-serif; box-sizing:border-box;">' +
+        buildKopHtmlForZip(settings) +
+        '<div style="text-align:center; margin-bottom:12px;">' +
+        '<div style="font-size:12pt; font-weight:800; text-transform:uppercase;">LAMPIRAN DOKUMENTASI KEGIATAN</div>' +
+        '<div style="font-size:9.5pt; color:#475569;">' + escapeHtml(recBA.mata_pelajaran || '-') + ' &bull; Kelas ' + escapeHtml(recBA.nama_kelas || '-') + ' &bull; ' + formatIndoDateZip(recBA.tanggal_ujian) + '</div>' +
+        '</div>' +
+        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">' + photosHtml + '</div>' +
+        ttdBlock +
+        '</div>';
+
+    return '<div>' + page1 + page2 + '</div>';
+}
+
+function convertImagesToInlineCanvases(rootEl) {
+    var imgs = Array.prototype.slice.call(rootEl.querySelectorAll('img'));
+    var tasks = imgs.map(function(img) {
+        return new Promise(function(resolve) {
+            var src = img.getAttribute('src') || '';
+            if (!src) { resolve(); return; }
+
+            function finishImg(finalSrc) {
+                if (!finalSrc) { resolve(); return; }
+                if (finalSrc !== src) img.setAttribute('src', finalSrc);
+                if (img.complete && img.naturalWidth > 0) { resolve(); return; }
+                img.onload = function() { resolve(); };
+                img.onerror = function() { resolve(); };
+            }
+
+            if (src.indexOf('data:image/') === 0) {
+                finishImg(src);
+                return;
+            }
+            if (window.SAS_PDF && typeof window.SAS_PDF.getAssetDataUrl === 'function') {
+                window.SAS_PDF.getAssetDataUrl(src).then(function(dataUri) {
+                    finishImg(dataUri || src);
+                }).catch(function() { finishImg(src); });
+            } else {
+                finishImg(src);
+            }
+        });
+    });
+    return Promise.all(tasks);
+}
+
+function renderHtmlToPdfBlob(htmlString) {
+    return new Promise(function(resolve, reject) {
+        var staging = document.getElementById('zipPdfStaging');
+        staging.innerHTML = htmlString;
+        staging.style.position = 'fixed';
+        staging.style.top = '0';
+        staging.style.left = '0';
+        staging.style.width = '210mm';
+        staging.style.zIndex = '9990';
+        staging.style.background = '#ffffff';
+
+        convertImagesToInlineCanvases(staging).then(function() {
+            var targetNode = staging.firstElementChild || staging;
+            var opt = {
+                margin: 0,
+                image: { type: 'jpeg', quality: 0.94 },
+                html2canvas: {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: false,
+                    x: 0,
+                    y: 0,
+                    scrollX: 0,
+                    scrollY: 0,
+                    windowWidth: 900,
+                    logging: false
+                },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(targetNode).toContainer().then(function() {
+                if (this.prop && this.prop.overlay) {
+                    this.prop.overlay.style.width = '210mm';
+                    this.prop.overlay.style.minWidth = '210mm';
+                    this.prop.overlay.style.left = '0';
+                    this.prop.overlay.style.top = '0';
+                }
+                if (this.prop && this.prop.container) {
+                    this.prop.container.style.margin = '0';
+                    this.prop.container.style.left = '0';
+                    this.prop.container.style.top = '0';
+                }
+            }).toPdf().get('pdf').then(function(pdfObj) {
+                var blob = pdfObj.output('blob');
+                staging.innerHTML = '';
+                staging.style.top = '-99999px';
+                staging.style.zIndex = '-1';
+                resolve(blob);
+            }).catch(function(err) {
+                staging.innerHTML = '';
+                staging.style.top = '-99999px';
+                staging.style.zIndex = '-1';
+                reject(err);
+            });
+        });
+    });
+}
+
+function downloadSelectedAsZip() {
+    if (!window.JSZip || !window.html2pdf) {
+        showGlobalNotificationDialog('Pustaka Belum Siap', 'Pustaka JSZip atau html2pdf belum termuat. Silakan segarkan halaman.', 'warning');
+        return;
+    }
+
+    var target = collectTargetZipItems();
+    if (target.items.length === 0) {
+        showGlobalNotificationDialog('Tidak Ada Berkas', 'Tidak ada berkas Daftar Hadir maupun Berita Acara untuk diunduh sesuai pilihan/filter saat ini.', 'info');
+        return;
+    }
+
+    zipCancelRequested = false;
+    var modal = document.getElementById('zipProgressModal');
+    modal.style.display = 'flex';
+    updateZipProgress(0, target.items.length, 'Mengambil data lengkap &amp; Kop Surat dari server...');
+
+    var payloadItems = target.items.map(function(i) { return { type: i.type, id: i.id }; });
+
+    var ensureKop = cachedKopBase64
+        ? Promise.resolve(cachedKopBase64)
+        : new Promise(function(resKop) {
+            google.script.run
+                .withSuccessHandler(function(r) {
+                    if (r && r.success && r.dataUri) cachedKopBase64 = r.dataUri;
+                    resKop(cachedKopBase64 || '');
+                })
+                .withFailureHandler(function() { resKop(''); })
+                .apiGetKopBase64();
+        });
+
+    var fetchDocs = new Promise(function(resDocs, rejDocs) {
+        google.script.run
+            .withSuccessHandler(function(r) { resDocs(r); })
+            .withFailureHandler(function(e) { rejDocs(e); })
+            .apiGetBulkDocumentsForZip(payloadItems);
+    });
+
+    Promise.all([ensureKop, fetchDocs]).then(async function(results) {
+        if (zipCancelRequested) return;
+        var resDocs = results[1];
+        if (!resDocs || !resDocs.documents || resDocs.documents.length === 0) {
+            modal.style.display = 'none';
+            showGlobalNotificationDialog('Gagal Memuat Berkas', 'Server tidak mengembalikan dokumen untuk dikemas menjadi ZIP.', 'warning');
+            return;
+        }
+
+        var settings = resDocs.settings || (window.AppStore && window.AppStore.data && window.AppStore.data.settings) || {};
+        var templates = resDocs.templates || (window.AppStore && window.AppStore.data && window.AppStore.data.templates) || [];
+        var zip = new JSZip();
+        var usedNames = {};
+
+        for (var i = 0; i < resDocs.documents.length; i++) {
+            if (zipCancelRequested) return;
+            var entry = resDocs.documents[i];
+            var doc = entry.document;
+            if (!doc) continue;
+
+            var prefix = entry.type === 'absensi' ? 'DH' : 'BA';
+            var folder = entry.type === 'absensi' ? 'Daftar_Hadir/' : 'Berita_Acara/';
+            var baseFile = prefix + '_' + sanitizeFilePart(normalizeDateKey(doc.tanggal_ujian)) + '_' + sanitizeFilePart(doc.nama_kelas) + '_' + sanitizeFilePart(doc.mata_pelajaran);
+            var fullPath = folder + baseFile + '.pdf';
+            if (usedNames[fullPath]) {
+                usedNames[fullPath]++;
+                fullPath = folder + baseFile + '_' + usedNames[fullPath] + '.pdf';
+            } else {
+                usedNames[fullPath] = 1;
+            }
+
+            updateZipProgress(i, resDocs.documents.length, 'Merender PDF: ' + baseFile + '.pdf');
+
+            var htmlStr = entry.type === 'absensi'
+                ? buildAbsensiHtmlForZip(doc, settings)
+                : buildBeritaAcaraHtmlForZip(doc, settings, templates);
+
+            try {
+                var pdfBlob = await renderHtmlToPdfBlob(htmlStr);
+                zip.file(fullPath, pdfBlob);
+            } catch (errPdf) {
+                console.warn('Gagal render PDF untuk', baseFile, errPdf);
+            }
+            updateZipProgress(i + 1, resDocs.documents.length, 'Selesai memproses ' + (i + 1) + ' berkas');
+        }
+
+        if (zipCancelRequested) return;
+        updateZipProgress(resDocs.documents.length, resDocs.documents.length, 'Mengemas berkas menjadi file ZIP...');
+
+        var zipBlob = await zip.generateAsync({ type: 'blob' });
+        var dlUrl = URL.createObjectURL(zipBlob);
+        var a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = 'Arsip_DHBA_' + new Date().toISOString().split('T')[0] + '.zip';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function() { URL.revokeObjectURL(dlUrl); }, 2500);
+
+        modal.style.display = 'none';
+        showGlobalToast('File ZIP berhasil dibuat dan diunduh (' + resDocs.documents.length + ' PDF).', 'success');
+    }).catch(function(err) {
+        modal.style.display = 'none';
+        showGlobalNotificationDialog('Gagal Membuat ZIP', 'Terjadi kesalahan saat mengemas ZIP: ' + (err.message || err), 'danger');
+    });
+}
+</script>
+</body>
+</html>

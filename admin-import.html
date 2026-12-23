@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impor Data Excel - SMK NEGERI FYJ CHANNEL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body data-page="import">
+<div id="appHeaderMount"></div>
+
+<div class="admin-sidebar-layout">
+    <div id="appSidebarMount"></div>
+    <main class="admin-main">
+        <div style="margin-bottom: 1.5rem;">
+            <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-heading); margin: 0;">Impor Data Excel Terpadu</h1>
+            <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Unggah massal data Siswa, Guru, dan Mata Pelajaran dari berkas Spreadsheet</p>
+        </div>
+
+        <!-- Tab Navigasi Impor 5-in-1 -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div style="display: flex; border-bottom: 1px solid var(--border); background: var(--slate-50); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow-x: auto;">
+                <button type="button" class="tab-btn-import active" id="tabBtnSiswa" onclick="switchImportTab('siswa')" style="padding: 1rem 1.25rem; font-weight: 700; border: none; background: transparent; cursor: pointer; border-bottom: 2px solid var(--primary); color: var(--primary); white-space: nowrap;">
+                    <i class="bi bi-people"></i> Impor Siswa
+                </button>
+                <button type="button" class="tab-btn-import" id="tabBtnGuru" onclick="switchImportTab('guru')" style="padding: 1rem 1.25rem; font-weight: 700; border: none; background: transparent; cursor: pointer; color: var(--text-muted); white-space: nowrap;">
+                    <i class="bi bi-person-video3"></i> Impor Guru & Pengawas
+                </button>
+                <button type="button" class="tab-btn-import" id="tabBtnMapel" onclick="switchImportTab('mapel')" style="padding: 1rem 1.25rem; font-weight: 700; border: none; background: transparent; cursor: pointer; color: var(--text-muted); white-space: nowrap;">
+                    <i class="bi bi-journal-bookmark"></i> Impor Mata Pelajaran
+                </button>
+                <button type="button" class="tab-btn-import" id="tabBtnKelas" onclick="switchImportTab('kelas')" style="padding: 1rem 1.25rem; font-weight: 700; border: none; background: transparent; cursor: pointer; color: var(--text-muted); white-space: nowrap;">
+                    <i class="bi bi-buildings"></i> Impor Rombel Kelas
+                </button>
+                <button type="button" class="tab-btn-import admin-only-item" id="tabBtnUsers" onclick="switchImportTab('users')" style="padding: 1rem 1.25rem; font-weight: 700; border: none; background: transparent; cursor: pointer; color: var(--text-muted); white-space: nowrap;">
+                    <i class="bi bi-shield-lock"></i> Impor Pengguna (RBAC)
+                </button>
+            </div>
+
+            <div style="padding: 1.5rem;">
+                <!-- Tab Panel Siswa -->
+                <div id="panelImportSiswa" class="import-panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+                        <div>
+                            <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0;">Unggah Berkas Excel Siswa</h3>
+                            <p style="font-size: 0.825rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">Format kolom: <code>No</code>, <code>NIS</code>, <code>NISN</code>, <code>Nama Siswa</code>, <code>Kelas</code>, <code>Program Keahlian</code>, <code>Status</code> (kompatibel langsung dengan file ekspor & fleksibel)</p>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="downloadTemplateSiswa()">
+                            <i class="bi bi-download"></i> Unduh Template Excel Siswa (.xlsx)
+                        </button>
+                    </div>
+
+                    <div style="border: 2px dashed #cbd5e1; border-radius: 10px; padding: 2rem; text-align: center; background: #f8fafc; margin-bottom: 1rem;">
+                        <i class="bi bi-file-earmark-spreadsheet" style="font-size: 2.5rem; color: var(--primary);"></i>
+                        <p style="margin: 0.5rem 0 1rem 0; font-size: 0.875rem; color: var(--text-muted);">Pilih berkas Spreadsheet (.xlsx, .xls, .csv)</p>
+                        <input type="file" id="fileInputSiswa" accept=".xlsx,.xls,.csv" onchange="parseImportFile(this, 'siswa')" style="display: none;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('fileInputSiswa').click()">
+                            Pilih Berkas Komputer
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab Panel Guru -->
+                <div id="panelImportGuru" class="import-panel" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+                        <div>
+                            <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0;">Unggah Berkas Excel Guru</h3>
+                            <p style="font-size: 0.825rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">Format kolom: <code>Nama Lengkap</code>, <code>NIP</code>, <code>Jabatan</code></p>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="downloadTemplateGuru()">
+                            <i class="bi bi-download"></i> Unduh Template Excel Guru (.xlsx)
+                        </button>
+                    </div>
+
+                    <div style="border: 2px dashed #cbd5e1; border-radius: 10px; padding: 2rem; text-align: center; background: #f8fafc; margin-bottom: 1rem;">
+                        <i class="bi bi-file-earmark-spreadsheet" style="font-size: 2.5rem; color: var(--primary);"></i>
+                        <p style="margin: 0.5rem 0 1rem 0; font-size: 0.875rem; color: var(--text-muted);">Pilih berkas Spreadsheet (.xlsx, .xls, .csv)</p>
+                        <input type="file" id="fileInputGuru" accept=".xlsx,.xls,.csv" onchange="parseImportFile(this, 'guru')" style="display: none;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('fileInputGuru').click()">
+                            Pilih Berkas Komputer
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab Panel Mapel -->
+                <div id="panelImportMapel" class="import-panel" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+                        <div>
+                            <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0;">Unggah Berkas Excel Mata Pelajaran</h3>
+                            <p style="font-size: 0.825rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">Format kolom: <code>Kode Mapel</code>, <code>Nama Mapel</code>, <code>Kelompok</code></p>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="downloadTemplateMapel()">
+                            <i class="bi bi-download"></i> Unduh Template Excel Mapel (.xlsx)
+                        </button>
+                    </div>
+
+                    <div style="border: 2px dashed #cbd5e1; border-radius: 10px; padding: 2rem; text-align: center; background: #f8fafc; margin-bottom: 1rem;">
+                        <i class="bi bi-file-earmark-spreadsheet" style="font-size: 2.5rem; color: var(--primary);"></i>
+                        <p style="margin: 0.5rem 0 1rem 0; font-size: 0.875rem; color: var(--text-muted);">Pilih berkas Spreadsheet (.xlsx, .xls, .csv)</p>
+                        <input type="file" id="fileInputMapel" accept=".xlsx,.xls,.csv" onchange="parseImportFile(this, 'mapel')" style="display: none;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('fileInputMapel').click()">
+                            Pilih Berkas Komputer
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab Panel Kelas -->
+                <div id="panelImportKelas" class="import-panel" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+                        <div>
+                            <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0;">Unggah Berkas Excel Rombel Kelas</h3>
+                            <p style="font-size: 0.825rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">Format kolom: <code>Nama Kelas</code>, <code>Tingkat</code>, <code>Program Keahlian</code></p>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="downloadTemplateKelas()">
+                            <i class="bi bi-download"></i> Unduh Template Excel Kelas (.xlsx)
+                        </button>
+                    </div>
+
+                    <div style="border: 2px dashed #cbd5e1; border-radius: 10px; padding: 2rem; text-align: center; background: #f8fafc; margin-bottom: 1rem;">
+                        <i class="bi bi-file-earmark-spreadsheet" style="font-size: 2.5rem; color: var(--primary);"></i>
+                        <p style="margin: 0.5rem 0 1rem 0; font-size: 0.875rem; color: var(--text-muted);">Pilih berkas Spreadsheet (.xlsx, .xls, .csv)</p>
+                        <input type="file" id="fileInputKelas" accept=".xlsx,.xls,.csv" onchange="parseImportFile(this, 'kelas')" style="display: none;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('fileInputKelas').click()">
+                            Pilih Berkas Komputer
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab Panel Users -->
+                <div id="panelImportUsers" class="import-panel admin-only-item" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+                        <div>
+                            <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0;">Unggah Berkas Excel Pengguna (RBAC)</h3>
+                            <p style="font-size: 0.825rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">Format kolom: <code>Username</code>, <code>Nama Lengkap</code>, <code>Role</code> (admin/operator), <code>Password</code></p>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="downloadTemplateUsers()">
+                            <i class="bi bi-download"></i> Unduh Template Excel Pengguna (.xlsx)
+                        </button>
+                    </div>
+
+                    <div style="border: 2px dashed #cbd5e1; border-radius: 10px; padding: 2rem; text-align: center; background: #f8fafc; margin-bottom: 1rem;">
+                        <i class="bi bi-file-earmark-spreadsheet" style="font-size: 2.5rem; color: var(--primary);"></i>
+                        <p style="margin: 0.5rem 0 1rem 0; font-size: 0.875rem; color: var(--text-muted);">Pilih berkas Spreadsheet (.xlsx, .xls, .csv)</p>
+                        <input type="file" id="fileInputUsers" accept=".xlsx,.xls,.csv" onchange="parseImportFile(this, 'users')" style="display: none;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('fileInputUsers').click()">
+                            Pilih Berkas Komputer
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pratinjau Baris Data Siap Impor -->
+                <div id="importPreviewArea" style="display: none; margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                        <h4 style="font-size: 1rem; font-weight: 700; margin: 0;">Pratinjau Data (<span id="previewRowCount">0</span> Baris Terbaca)</h4>
+                        <button type="button" id="btnExecuteImport" class="btn btn-primary btn-sm" onclick="executeCurrentImport()">
+                            <i class="bi bi-cloud-arrow-up"></i> Proses Impor ke Database
+                        </button>
+                    </div>
+                    <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
+                        <table class="table" style="font-size: 0.825rem;">
+                            <thead id="importTableHead"></thead>
+                            <tbody id="importTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div id="appModalsMount"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+
+<script>
+var activeImportType = 'siswa';
+var parsedImportRows = [];
+var parsedImportHeaders = [];
+
+onDocumentReady(function() {
+    var urlParams = new URLSearchParams(window.location.search);
+    var targetTab = urlParams.get('tab') || 'siswa';
+
+    var role = (localStorage.getItem('sas_admin_role') || 'admin').toLowerCase();
+    if (role !== 'admin') {
+        var usersBtn = document.getElementById('tabBtnUsers');
+        if (usersBtn) usersBtn.style.display = 'none';
+        var usersPanel = document.getElementById('panelImportUsers');
+        if (usersPanel) usersPanel.style.display = 'none';
+        if (targetTab === 'users') targetTab = 'siswa';
+    }
+
+    switchImportTab(targetTab);
+
+    // Preload AppStore classes for mapping class names to class IDs
+    if (window.AppStore && typeof window.AppStore.loadInitialData === 'function') {
+        window.AppStore.loadInitialData();
+    }
+});
+
+function switchImportTab(type) {
+    var role = (localStorage.getItem('sas_admin_role') || 'admin').toLowerCase();
+    if (type === 'users' && role !== 'admin') {
+        type = 'siswa';
+    }
+
+    activeImportType = type;
+    document.querySelectorAll('.tab-btn-import').forEach(function(b) {
+        b.style.borderBottom = 'none';
+        b.style.color = 'var(--text-muted)';
+    });
+    document.querySelectorAll('.import-panel').forEach(function(p) { p.style.display = 'none'; });
+    document.getElementById('importPreviewArea').style.display = 'none';
+    parsedImportRows = [];
+    parsedImportHeaders = [];
+
+    var tabMap = {
+        'siswa': { btn: 'tabBtnSiswa', panel: 'panelImportSiswa' },
+        'guru': { btn: 'tabBtnGuru', panel: 'panelImportGuru' },
+        'mapel': { btn: 'tabBtnMapel', panel: 'panelImportMapel' },
+        'kelas': { btn: 'tabBtnKelas', panel: 'panelImportKelas' },
+        'users': { btn: 'tabBtnUsers', panel: 'panelImportUsers' }
+    };
+
+    var current = tabMap[type] || tabMap['siswa'];
+    var btn = document.getElementById(current.btn);
+    var panel = document.getElementById(current.panel);
+    if (btn) {
+        btn.style.borderBottom = '2px solid var(--primary)';
+        btn.style.color = 'var(--primary)';
+    }
+    if (panel) {
+        panel.style.display = 'block';
+    }
+}
+
+function downloadTemplateSiswa() {
+    var headers = ['No', 'NIS', 'NISN', 'Nama Siswa', 'Kelas', 'Program Keahlian', 'Status'];
+    var samples = [
+        [1, '13526', '0061234567', 'Aldo Valentino', 'XII TSM', 'Teknik Sepeda Motor', 'Aktif'],
+        [2, '13527', '0061234568', 'ARKANANTA MAULANA', 'XII TSM', 'Teknik Sepeda Motor', 'Aktif']
+    ];
+    downloadExcelXLS('template_impor_siswa.xlsx', headers, samples);
+}
+
+function downloadTemplateGuru() {
+    var headers = ['No', 'Nama Lengkap Guru / Pengawas', 'NIP', 'Jabatan', 'Status'];
+    var samples = [
+        [1, 'I Wayan Sukadana, S.Pd.', '19820514 200801 1 012', 'Guru / Pengawas', 'Aktif'],
+        [2, 'Ni Made Rai Artini, S.Kom.', '19870921 201101 2 008', 'Guru / Pengawas', 'Aktif']
+    ];
+    downloadExcelXLS('template_impor_guru.xlsx', headers, samples);
+}
+
+function downloadTemplateMapel() {
+    var headers = ['No', 'Kode Mapel', 'Nama Mata Pelajaran', 'Kelompok Kurikulum', 'Status'];
+    var samples = [
+        [1, 'MP-001', 'Bahasa Indonesia', 'Umum', 'Aktif'],
+        [2, 'MP-010', 'Desain Komunikasi Visual', 'Kejuruan', 'Aktif']
+    ];
+    downloadExcelXLS('template_impor_mapel.xlsx', headers, samples);
+}
+
+function downloadTemplateKelas() {
+    var headers = ['No', 'Nama Kelas', 'Tingkat', 'Program Keahlian', 'Status'];
+    var samples = [
+        [1, 'XII DKV', 'XII', 'Desain Komunikasi Visual', 'Aktif'],
+        [2, 'XII TKJ', 'XII', 'Teknik Komputer dan Jaringan', 'Aktif']
+    ];
+    downloadExcelXLS('template_impor_kelas.xlsx', headers, samples);
+}
+
+function downloadTemplateUsers() {
+    var headers = ['No', 'Username', 'Nama Lengkap', 'Peran', 'Password'];
+    var samples = [
+        [1, 'operator_ujian', 'I Putu Eka Pratama', 'operator', '123456'],
+        [2, 'admin_wakasek', 'Drs. I Ketut Suardana, M.Pd.', 'admin', 'admin123']
+    ];
+    downloadExcelXLS('template_impor_users.xlsx', headers, samples);
+}
+
+function hasNoColumn(headers, rows) {
+    if (headers && headers.length > 0) {
+        var h0 = String(headers[0] || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (h0 === 'no' || h0 === 'nomor' || h0 === 'number' || h0 === 'num') return true;
+    }
+    if (rows && rows.length > 0) {
+        var val0 = String(rows[0][0] || '').trim();
+        if (val0 === '1' && (rows.length === 1 || String(rows[1][0] || '').trim() === '2')) return true;
+    }
+    return false;
+}
+
+function getRowValue(r, headers, aliases, fallbackIndex) {
+    if (headers && headers.length > 0) {
+        for (var i = 0; i < headers.length; i++) {
+            var normH = String(headers[i] || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            for (var a = 0; a < aliases.length; a++) {
+                var normA = aliases[a].toLowerCase().replace(/[^a-z0-9]/g, '');
+                if (normH === normA) {
+                    var val = r[i];
+                    return (val !== undefined && val !== null) ? String(val).trim() : '';
+                }
+            }
+        }
+    }
+    if (fallbackIndex !== undefined && fallbackIndex >= 0 && r[fallbackIndex] !== undefined && r[fallbackIndex] !== null) {
+        return String(r[fallbackIndex]).trim();
+    }
+    return '';
+}
+
+function parseImportFile(input, type) {
+    if (!input.files || input.files.length === 0) return;
+    var file = input.files[0];
+    var reader = new FileReader();
+
+    reader.onload = function(e) {
+        var data = new Uint8Array(e.target.result);
+        var rows = [];
+
+        // 1. Try native SheetJS parsing (reads .xlsx, .xls, .csv cleanly)
+        try {
+            if (typeof XLSX !== 'undefined') {
+                var wb = XLSX.read(data, { type: 'array' });
+                var sheet = wb.Sheets[wb.SheetNames[0]];
+                rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+            }
+        } catch(err) {
+            rows = [];
+        }
+
+        // 2. Fallback to text parsing if needed
+        if (!rows || rows.length < 2) {
+            try {
+                var dec = new TextDecoder('utf-8');
+                var text = dec.decode(data);
+                var lines = text.split(/\r?\n/).filter(function(l) { return l.trim().length > 0; });
+                if (lines.length >= 2) {
+                    var sep = (lines[0].indexOf('\t') !== -1) ? '\t' : ((lines[0].indexOf(';') !== -1) ? ';' : ',');
+                    rows = lines.map(function(l) { return l.split(sep).map(function(c) { return c.replace(/^["']|["']$/g, '').trim(); }); });
+                }
+            } catch(e2) {}
+        }
+
+        if (!rows || rows.length < 2) {
+            showGlobalNotificationDialog('Peringatan', 'Berkas tidak memiliki data baris yang cukup atau format tidak terbaca.', 'warning');
+            return;
+        }
+
+        var headers = rows[0].map(function(h) { return String(h).trim(); });
+        var dataRows = rows.slice(1);
+        parsedImportHeaders = headers;
+        parsedImportRows = [];
+
+        var thead = document.getElementById('importTableHead');
+        var tbody = document.getElementById('importTableBody');
+
+        thead.innerHTML = '<tr><th style="width:35px;">No</th>' + headers.map(function(h) { return '<th>' + h + '</th>'; }).join('') + '</tr>';
+        
+        var bodyHtml = '';
+        dataRows.forEach(function(r) {
+            // Skip completely empty rows
+            var hasVal = r.some(function(cell) { return String(cell).trim().length > 0; });
+            if (!hasVal) return;
+            parsedImportRows.push(r);
+            var idx = parsedImportRows.length;
+            bodyHtml += '<tr><td>' + idx + '</td>' + r.map(function(col) { return '<td>' + (col !== null && col !== undefined ? col : '') + '</td>'; }).join('') + '</tr>';
+        });
+        tbody.innerHTML = bodyHtml;
+
+        document.getElementById('previewRowCount').textContent = parsedImportRows.length;
+        document.getElementById('importPreviewArea').style.display = 'block';
+    };
+
+    reader.readAsArrayBuffer(file);
+    input.value = '';
+}
+
+function executeCurrentImport() {
+    if (parsedImportRows.length === 0) return;
+    var btn = document.getElementById('btnExecuteImport');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Mengimpor ke Database...';
+
+    if (activeImportType === 'siswa') {
+        var isOffset = hasNoColumn(parsedImportHeaders, parsedImportRows);
+        var offset = isOffset ? 1 : 0;
+
+        var students = parsedImportRows.map(function(r) {
+            var nama = getRowValue(r, parsedImportHeaders, [
+                'namasiswa', 'namalengkap', 'nama', 'peserta', 'namapeserta', 'namapesertadidik', 'siswa', 'student'
+            ], offset === 1 ? 3 : 0);
+
+            var rawKelas = getRowValue(r, parsedImportHeaders, [
+                'kelas', 'namakelas', 'rombel', 'rombonganbelajar', 'tingkatkelas', 'class'
+            ], offset === 1 ? 4 : 1);
+            var namaKelas = rawKelas || 'XII DKV';
+
+            var nis = getRowValue(r, parsedImportHeaders, [
+                'nis', 'noinduk', 'nomorinduk', 'noinduksiswa', 'nomorinduksiswa'
+            ], offset === 1 ? 1 : 2);
+
+            var nisn = getRowValue(r, parsedImportHeaders, [
+                'nisn', 'nomorinduksiswanasional'
+            ], offset === 1 ? 2 : 3);
+
+            var progKeahlian = getRowValue(r, parsedImportHeaders, [
+                'programkeahlian', 'jurusan', 'konsentrasikeahlian', 'kompetensikeahlian', 'prodi', 'keahlian'
+            ], offset === 1 ? 5 : 4);
+
+            var rawStatus = getRowValue(r, parsedImportHeaders, ['status', 'aktif', 'isactive'], offset === 1 ? 6 : -1);
+            var isAktif = 1;
+            if (rawStatus) {
+                var sLower = rawStatus.toLowerCase();
+                if (sLower === 'nonaktif' || sLower === 'tidak aktif' || sLower === '0' || sLower === 'false') {
+                    isAktif = 0;
+                }
+            }
+
+            var cid = 1;
+            if (window.AppStore && window.AppStore.data && window.AppStore.data.classes) {
+                var cls = window.AppStore.data.classes.find(function(c) {
+                    return c.nama_kelas && c.nama_kelas.toLowerCase().trim() === String(namaKelas).toLowerCase().trim();
+                });
+                if (cls) cid = cls.id;
+            }
+
+            return {
+                nama: nama,
+                class_id: cid,
+                nama_kelas: namaKelas,
+                nis: (nis === '-' ? '' : nis),
+                nisn: (nisn === '-' ? '' : nisn),
+                program_keahlian: (progKeahlian === '-' ? '' : progKeahlian),
+                aktif: isAktif
+            };
+        });
+
+        google.script.run
+            .withSuccessHandler(function(res) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Proses Impor ke Database';
+                document.getElementById('importPreviewArea').style.display = 'none';
+                showGlobalNotificationDialog('Berhasil', 'Sukses mengimpor ' + res.count + ' data siswa!', 'success', function() {
+                    navigateTo('admin-siswa');
+                });
+            })
+            .withFailureHandler(function(err) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Proses Impor ke Database';
+                showGlobalNotificationDialog('Gagal', err.message, 'danger');
+            })
+            .apiImportSiswa(students);
+
+    } else if (activeImportType === 'guru') {
+        var isOffset = hasNoColumn(parsedImportHeaders, parsedImportRows);
+        var offset = isOffset ? 1 : 0;
+
+        var teachers = parsedImportRows.map(function(r) {
+            var nama = getRowValue(r, parsedImportHeaders, [
+                'namalengkapgurupengawas', 'namalengkapgelar', 'namalengkapdangelar', 'namaguru', 'namalengkap', 'nama', 'guru', 'pengawas', 'namapendidik'
+            ], offset === 1 ? 1 : 0);
+
+            var nip = getRowValue(r, parsedImportHeaders, [
+                'nip', 'nomorindukpegawai', 'nik', 'nuptk', 'nonip'
+            ], offset === 1 ? 2 : 1);
+
+            var jabatan = getRowValue(r, parsedImportHeaders, [
+                'jabatan', 'peran', 'tugas', 'role', 'posisi'
+            ], offset === 1 ? 3 : 2);
+
+            var rawStatus = getRowValue(r, parsedImportHeaders, ['status', 'aktif', 'isactive'], offset === 1 ? 4 : -1);
+            var isAktif = 1;
+            if (rawStatus) {
+                var sLower = rawStatus.toLowerCase();
+                if (sLower === 'nonaktif' || sLower === 'tidak aktif' || sLower === '0' || sLower === 'false') {
+                    isAktif = 0;
+                }
+            }
+
+            return {
+                nama: nama,
+                nip: (nip === '-' ? '' : nip),
+                jabatan: jabatan || 'Guru / Pengawas',
+                aktif: isAktif
+            };
+        });
+
+        google.script.run
+            .withSuccessHandler(function(res) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Proses Impor ke Database';
+                document.getElementById('importPreviewArea').style.display = 'none';
+                showGlobalNotificationDialog('Berhasil', 'Sukses mengimpor ' + res.count + ' guru & pengawas!', 'success', function() {
+                    navigateTo('admin-guru');
+                });
+            })
+            .withFailureHandler(function(err) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Proses Impor ke Database';
+                showGlobalNotificationDialog('Gagal', err.message, 'danger');
+            })
+            .apiImportGuru(teachers);
+
+    } else if (activeImportType === 'mapel') {
+        var isOffset = hasNoColumn(parsedImportHeaders, parsedImportRows);
+        var offset = isOffset ? 1 : 0;
+
+        var mapels = parsedImportRows.map(function(r, idx) {
+            var kode = getRowValue(r, parsedImportHeaders, [
+                'kodemapel', 'kode', 'kodematapelajaran', 'idmapel'
+            ], offset === 1 ? 1 : 0);
+
+            var nama = getRowValue(r, parsedImportHeaders, [
+                'namamatapelajaran', 'namamapel', 'matapelajaran', 'mapel', 'subject'
+            ], offset === 1 ? 2 : 1);
+
+            var kelompok = getRowValue(r, parsedImportHeaders, [
+                'kelompokkurikulum', 'kelompok', 'kategori', 'jenismapel'
+            ], offset === 1 ? 3 : 2);
+
+            var rawStatus = getRowValue(r, parsedImportHeaders, ['status', 'aktif', 'isactive'], offset === 1 ? 4 : -1);
+            var isAktif = 1;
+            if (rawStatus) {
+                var sLower = rawStatus.toLowerCase();
+                if (sLower === 'nonaktif' || sLower === 'tidak aktif' || sLower === '0' || sLower === 'false') {
+                    isAktif = 0;
+                }
+            }
+
+            return {
+                kode_mapel: (kode && kode !== '-') ? kode : ('MP-' + String(idx + 1).padStart(3, '0')),
+                nama_mapel: nama || kode,
+                kelompok: kelompok || 'Kejuruan',
+                aktif: isAktif
+            };
+        });
+
+        google.script.run
+            .withSuccessHandler(function(res) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Proses Impor ke Database';
+                document.getElementById('importPreviewArea').style.display = 'none';
+                showGlobalNotificationDialog('Berhasil', 'Sukses mengimpor ' + res.count + ' mata pelajaran!', 'success', function() {
+                    navigateTo('admin-mapel');
+                });
+            })
+            .withFailureHandler(function(err) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Proses Impor ke Database';
+                showGlobalNotificationDialog('Gagal', err.message, 'danger');
+            })
+            .apiImportMapel(mapels);
+
+    } else if (activeImportType === 'kelas') {
+        var isOffset = hasNoColumn(parsedImportHeaders, parsedImportRows);
+        var offset = isOffset ? 1 : 0;
+
+        var classes = parsedImportRows.map(function(r) {
+            var namaKelas = getRowValue(r, parsedImportHeaders, [
+                'namakelas', 'kelas', 'rombel', 'rombonganbelajar'
+            ], offset === 1 ? 1 : 0);
+
+            var tingkat = getRowValue(r, parsedImportHeaders, [
+                'tingkat', 'tingkatkelas', 'jenjang', 'grade'
+            ], offset === 1 ? 2 : 1);
+
+            var progKeahlian = getRowValue(r, parsedImportHeaders, [
+                'programkeahlian', 'jurusan', 'konsentrasikeahlian', 'kompetensikeahlian'
+            ], offset === 1 ? 3 : 2);
+
+            var rawStatus = getRowValue(r, parsedImportHeaders, ['status', 'aktif', 'isactive'], offset === 1 ? 5 : -1);
+            var isAktif = 1;
+            if (rawStatus) {
+                var sLower = rawStatus.toLowerCase();
+                if (sLower === 'nonaktif' || sLower === 'tidak aktif' || sLower === '0' || sLower === 'false') {
+                    isAktif = 0;
+                }
+            }
+
+            return {
+                nama_kelas: namaKelas,
+                tingkat: tingkat || 'XII',
+                program_keahlian: (progKeahlian === '-' ? '' : progKeahlian),
+                aktif: isAktif
+            };
+        });
+
+        google.script.run
+            .withSuccessHandler(function(res) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Proses Impor ke Database';
+                document.getElementById('importPreviewArea').style.display = 'none';
+                showGlobalNotificationDialog('Berhasil', 'Sukses mengimpor ' + res.count + ' rombel kelas!', 'success', function() {
+                    navigateTo('admin-kelas');
+                });
+            })
+            .withFailureHandler(function(err) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Proses Impor ke Database';
+                showGlobalNotificationDialog('Gagal', err.message, 'danger');
+            })
+            .apiImportKelas(classes);
+
+    } else if (activeImportType === 'users') {
+        var role = (localStorage.getItem('sas_admin_role') || 'admin').toLowerCase();
+        if (role !== 'admin') {
+            showGlobalNotificationDialog('Akses Ditolak', 'Hanya Administrator yang memiliki akses untuk mengimpor akun pengguna.', 'danger');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Proses Impor ke Database';
+            return;
+        }
+
+        var isOffset = hasNoColumn(parsedImportHeaders, parsedImportRows);
+        var offset = isOffset ? 1 : 0;
+
+        var users = parsedImportRows.map(function(r) {
+            var username = getRowValue(r, parsedImportHeaders, [
+                'username', 'user', 'namapengguna', 'iduser'
+            ], offset === 1 ? 1 : 0);
+
+            var namaLengkap = getRowValue(r, parsedImportHeaders, [
+                'namalengkap', 'nama', 'name', 'namaakun'
+            ], offset === 1 ? 2 : 1);
+
+            var role = getRowValue(r, parsedImportHeaders, [
+                'peran', 'role', 'jabatan', 'tipe'
+            ], offset === 1 ? 3 : 2);
+
+            var pw = getRowValue(r, parsedImportHeaders, [
+                'password', 'katasandi', 'sandi', 'pass', 'pin'
+            ], offset === 1 ? 4 : 3);
+
+            return {
+                username: username,
+                nama_lengkap: namaLengkap || username,
+                role: (role && role.toLowerCase() === 'admin') ? 'admin' : 'operator',
+                password_plain: pw || '123456',
+                password: pw || '123456'
+            };
+        });
+
+        google.script.run
+            .withSuccessHandler(function(res) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Proses Impor ke Database';
+                document.getElementById('importPreviewArea').style.display = 'none';
+                showGlobalNotificationDialog('Berhasil', 'Sukses mengimpor ' + res.count + ' akun pengguna!', 'success', function() {
+                    navigateTo('admin-users');
+                });
+            })
+            .withFailureHandler(function(err) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Proses Impor ke Database';
+                showGlobalNotificationDialog('Gagal', err.message, 'danger');
+            })
+            .apiImportUsers(users);
+    }
+}
+</script>
+</body>
+</html>

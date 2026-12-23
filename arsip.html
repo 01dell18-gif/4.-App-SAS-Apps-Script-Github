@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arsip Dokumen Ujian - SMK NEGERI FYJ CHANNEL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+    <style>
+        .arsip-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+        .arsip-stat-card {
+            padding: 1rem;
+            text-align: center;
+        }
+        .arsip-stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .arsip-stat-num {
+            font-size: 1.75rem;
+            font-weight: 800;
+        }
+        @media (max-width: 768px) {
+            .arsip-stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.45rem;
+                margin-bottom: 0.65rem;
+            }
+            .arsip-stat-card {
+                padding: 0.55rem 0.35rem !important;
+                margin-bottom: 0 !important;
+            }
+            .arsip-stat-label {
+                font-size: 0.63rem;
+                line-height: 1.2;
+            }
+            .arsip-stat-num {
+                font-size: 1.15rem;
+            }
+        }
+    </style>
+</head>
+<body data-page="arsip">
+
+<header class="navbar">
+    <div class="navbar-brand">
+        <a href="index.html" target="_top" onclick="navigateTo('index'); return false;" class="brand-link">
+            <img referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id=1GUfUommgYjV-cnhU0tTB8kRJy8iXagkI&sz=w1600" alt="Logo Sekolah" class="navbar-logo">
+            <div class="brand-text">
+                <span class="brand-title">SMK NEGERI FYJ CHANNEL</span>
+                <span class="brand-subtitle">Pelihat Dokumen Pengawas</span>
+            </div>
+        </a>
+    </div>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="index.html" target="_top" onclick="navigateTo('index'); return false;" class="nav-link"><i class="bi bi-house"></i> Beranda</a></li>
+        <li><a href="dhba.html" target="_top" onclick="navigateTo('dhba'); return false;" class="nav-link"><i class="bi bi-journal-check"></i> DHBA</a></li>
+        <li><a href="pakta-integritas.html" target="_top" onclick="navigateTo('pakta-integritas'); return false;" class="nav-link"><i class="bi bi-shield-check"></i> Pakta Integritas</a></li>
+        <li><a href="arsip.html" target="_top" onclick="navigateTo('arsip'); return false;" class="nav-link active"><i class="bi bi-archive"></i> Arsip Dokumen</a></li>
+        <li><a href="admin-dashboard.html" target="_top" onclick="openAdminPortal(); return false;" class="btn btn-secondary btn-sm"><i class="bi bi-shield-lock"></i> Admin</a></li>
+    </ul>
+</header>
+
+<div class="container" style="padding-top: 1.5rem; padding-bottom: 3rem;">
+    <!-- Statistik Ringkasan -->
+    <div class="arsip-stats-grid">
+        <div class="card arsip-stat-card">
+            <div class="arsip-stat-label">TOTAL SESI TERDATA</div>
+            <div class="arsip-stat-num" style="color: var(--primary);" id="statTotalSesi">0</div>
+        </div>
+        <div class="card arsip-stat-card">
+            <div class="arsip-stat-label">SESI LENGKAP (DH & BA)</div>
+            <div class="arsip-stat-num" style="color: #10b981;" id="statSesiLengkap">0</div>
+        </div>
+        <div class="card arsip-stat-card">
+            <div class="arsip-stat-label">BELUM LENGKAP</div>
+            <div class="arsip-stat-num" style="color: #f59e0b;" id="statSesiBelum">0</div>
+        </div>
+    </div>
+
+    <!-- Horizontal Filter Bar -->
+    <div class="horizontal-filter-card">
+        <div class="horizontal-filter-item">
+            <label>Pencarian Kata Kunci</label>
+            <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="Mapel, ruang, pengawas..." oninput="filterArchives()">
+        </div>
+        <div class="horizontal-filter-item" style="max-width: 170px;">
+            <label>Tanggal Ujian</label>
+            <input type="date" id="filterTanggal" class="form-control form-control-sm" onchange="filterArchives()">
+        </div>
+        <div class="horizontal-filter-item" style="max-width: 180px;">
+            <label>Pilih Kelas</label>
+            <select id="filterKelas" class="form-select form-select-sm" onchange="filterArchives()">
+                <option value="">Semua Kelas</option>
+            </select>
+        </div>
+        <div class="horizontal-filter-item" style="max-width: 180px;">
+            <label>Status Kelengkapan</label>
+            <select id="filterStatus" class="form-select form-select-sm" onchange="filterArchives()">
+                <option value="">Semua Status</option>
+                <option value="lengkap">Lengkap (DH & BA)</option>
+                <option value="belum">Belum Lengkap</option>
+            </select>
+        </div>
+        <div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetFilters()" style="margin-top: 1.25rem;">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset
+            </button>
+        </div>
+    </div>
+
+    <!-- Tabel Arsip Sesi Dokumen -->
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title"><i class="bi bi-table"></i> Daftar Riwayat Sesi Dokumen Ujian</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table" style="font-size: 0.875rem;">
+                <thead>
+                    <tr>
+                        <th style="width: 35px;">No</th>
+                        <th>Tanggal</th>
+                        <th>Kelas</th>
+                        <th>Mata Pelajaran</th>
+                        <th>Ruang / Sesi</th>
+                        <th>Pengawas</th>
+                        <th style="text-align: center;">Status DH</th>
+                        <th style="text-align: center;">Status BA</th>
+                        <th style="text-align: center; width: 140px;">Aksi Pratinjau</th>
+                    </tr>
+                </thead>
+                <tbody id="tableArsipBody">
+                    <tr><td colspan="9" style="text-align: center; padding: 2rem; color: var(--text-muted);"><i class="bi bi-arrow-repeat spin"></i> Memuat berkas arsip...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="appModalsMount"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+
+<script type="text/template" id="serverDataPayload">
+null
+</script>
+
+<script>
+var allSessions = [];
+
+onDocumentReady(function() {
+    loadArsipData();
+});
+
+function loadArsipData() {
+    window.AppStore.loadInitialData(function(data) {
+        populateArsipData(data);
+    });
+}
+
+function populateArsipData(data) {
+    if (!data) return;
+    window.AppStore.data = data;
+    
+    var filterKelas = document.getElementById('filterKelas');
+    if (filterKelas) {
+        var currCid = filterKelas.value;
+        filterKelas.innerHTML = '<option value="">Semua Rombel</option>';
+        ((data && data.classes) || []).forEach(function(c) {
+            var opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = c.nama_kelas;
+            if (String(c.id) === String(currCid)) opt.selected = true;
+            filterKelas.appendChild(opt);
+        });
+    }
+
+    var map = {};
+    (data.absensi || []).forEach(function(a) {
+        var key = a.tanggal_ujian + '||' + a.class_id + '||' + (a.mata_pelajaran || '').trim().toLowerCase();
+        if (!map[key]) {
+            map[key] = {
+                tanggal: a.tanggal_ujian,
+                class_id: a.class_id,
+                nama_kelas: a.nama_kelas,
+                mata_pelajaran: a.mata_pelajaran,
+                ruang: a.ruang || '-',
+                sesi: a.sesi || '1',
+                pengawas: a.nama_pengawas_1 || '-',
+                dh: a,
+                ba: null
+            };
+        } else {
+            map[key].dh = a;
+        }
+    });
+
+    (data.berita_acara || []).forEach(function(b) {
+        var key = b.tanggal_ujian + '||' + b.class_id + '||' + (b.mata_pelajaran || '').trim().toLowerCase();
+        if (!map[key]) {
+            map[key] = {
+                tanggal: b.tanggal_ujian,
+                class_id: b.class_id,
+                nama_kelas: b.nama_kelas,
+                mata_pelajaran: b.mata_pelajaran,
+                ruang: b.ruang || '-',
+                sesi: '1',
+                pengawas: b.nama_pengawas_1 || '-',
+                dh: null,
+                ba: b
+            };
+        } else {
+            map[key].ba = b;
+        }
+    });
+
+    allSessions = Object.values(map).sort(function(x, y) {
+        return (y.tanggal || '').localeCompare(x.tanggal || '');
+    });
+
+    filterArchives();
+}
+
+function filterArchives() {
+    var kw = document.getElementById('filterKeyword').value.trim().toLowerCase();
+    var tgl = document.getElementById('filterTanggal').value;
+    var cid = document.getElementById('filterKelas').value;
+    var st = document.getElementById('filterStatus').value;
+
+    var filtered = allSessions.filter(function(s) {
+        if (kw) {
+            var matchKw = (s.mata_pelajaran && s.mata_pelajaran.toLowerCase().indexOf(kw) !== -1) ||
+                          (s.ruang && s.ruang.toLowerCase().indexOf(kw) !== -1) ||
+                          (s.pengawas && s.pengawas.toLowerCase().indexOf(kw) !== -1);
+            if (!matchKw) return false;
+        }
+        if (tgl && s.tanggal !== tgl) return false;
+        if (cid && String(s.class_id) !== String(cid)) return false;
+        if (st === 'lengkap' && (!s.dh || !s.ba)) return false;
+        if (st === 'belum' && (s.dh && s.ba)) return false;
+        return true;
+    });
+
+    renderArsipTable(filtered);
+}
+
+function renderArsipTable(sessions) {
+    var tbody = document.getElementById('tableArsipBody');
+    var total = sessions.length;
+    var lengkap = 0;
+    var belum = 0;
+
+    sessions.forEach(function(s) {
+        if (s.dh && s.ba) lengkap++;
+        else belum++;
+    });
+
+    document.getElementById('statTotalSesi').textContent = total;
+    document.getElementById('statSesiLengkap').textContent = lengkap;
+    document.getElementById('statSesiBelum').textContent = belum;
+
+    if (sessions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 2rem; color: var(--text-muted);">Tidak ada berkas sesi ujian yang sesuai kriteria.</td></tr>';
+        return;
+    }
+
+    var html = '';
+    sessions.forEach(function(s, idx) {
+        var dhBadge = s.dh ? '<span class="badge" style="background:#dcfce7; color:#15803d;"><i class="bi bi-check-circle"></i> Tersimpan</span>' : '<span class="badge" style="background:#fee2e2; color:#b91c1c;"><i class="bi bi-x-circle"></i> Belum</span>';
+        var baBadge = s.ba ? '<span class="badge" style="background:#dcfce7; color:#15803d;"><i class="bi bi-check-circle"></i> Tersimpan</span>' : '<span class="badge" style="background:#fee2e2; color:#b91c1c;"><i class="bi bi-x-circle"></i> Belum</span>';
+
+        var aksi = '';
+        if (s.dh) {
+            aksi += '<a href="' + buildPageHref('preview', { type: 'absensi', id: s.dh.id }) + '" target="_blank" class="btn btn-secondary btn-sm" title="Lihat Daftar Hadir" style="padding: 2px 8px; font-size: 0.75rem;"><i class="bi bi-clipboard-check"></i> DH</a> ';
+        }
+        if (s.ba) {
+            aksi += '<a href="' + buildPageHref('preview', { type: 'berita-acara', id: s.ba.id }) + '" target="_blank" class="btn btn-secondary btn-sm" title="Lihat Berita Acara" style="padding: 2px 8px; font-size: 0.75rem;"><i class="bi bi-file-earmark-text"></i> BA</a>';
+        }
+
+        html += '<tr>' +
+            '<td>' + (idx + 1) + '</td>' +
+            '<td>' + (s.tanggal || '-') + '</td>' +
+            '<td><strong>' + (s.nama_kelas || '-') + '</strong></td>' +
+            '<td>' + (s.mata_pelajaran || '-') + '</td>' +
+            '<td>' + (s.ruang || '-') + ' / Sesi ' + (s.sesi || '1') + '</td>' +
+            '<td>' + (s.pengawas || '-') + '</td>' +
+            '<td style="text-align: center;">' + dhBadge + '</td>' +
+            '<td style="text-align: center;">' + baBadge + '</td>' +
+            '<td style="text-align: center; white-space: nowrap;">' + aksi + '</td>' +
+            '</tr>';
+    });
+    tbody.innerHTML = html;
+}
+
+function resetFilters() {
+    document.getElementById('filterKeyword').value = '';
+    document.getElementById('filterTanggal').value = '';
+    document.getElementById('filterKelas').value = '';
+    document.getElementById('filterStatus').value = '';
+    filterArchives();
+}
+</script>
+</body>
+</html>

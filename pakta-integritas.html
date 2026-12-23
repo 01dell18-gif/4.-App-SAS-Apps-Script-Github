@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulir Pakta Integritas Ujian - SMK NEGERI FYJ CHANNEL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+    
+    <!-- html2pdf.js for Client-Side High Fidelity PDF Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        .role-selector-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 6px;
+        }
+        .role-card {
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #ffffff;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            user-select: none;
+        }
+        .role-card:hover {
+            border-color: #cbd5e1;
+            background: #f8fafc;
+        }
+        .role-card.active {
+            border-color: var(--primary, #4f46e5);
+            background: #eef2ff;
+            box-shadow: 0 0 0 1px var(--primary, #4f46e5);
+        }
+        .role-radio-circle {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #cbd5e1;
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        .role-card.active .role-radio-circle {
+            border-color: var(--primary, #4f46e5);
+        }
+        .role-card.active .role-radio-circle::after {
+            content: '';
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--primary, #4f46e5);
+        }
+        .role-info .role-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--text-heading, #1e293b);
+            margin-bottom: 2px;
+        }
+        .role-info .role-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted, #64748b);
+        }
+        .signature-canvas-container {
+            position: relative;
+            background: #ffffff;
+            border: 1.5px dashed #cbd5e1;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .signature-canvas-container canvas {
+            display: block;
+            width: 100%;
+            height: 150px;
+            cursor: crosshair;
+            touch-action: none;
+        }
+        .signature-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.8rem;
+        }
+        @media (max-width: 768px) {
+            .role-selector-grid {
+                gap: 8px;
+            }
+            .role-card {
+                padding: 9px 10px;
+                gap: 8px;
+                border-radius: 8px;
+            }
+            .role-radio-circle {
+                width: 16px;
+                height: 16px;
+            }
+            .role-card.active .role-radio-circle::after {
+                width: 8px;
+                height: 8px;
+            }
+            .role-info .role-title {
+                font-size: 0.8rem;
+            }
+            .role-info .role-desc {
+                font-size: 0.7rem;
+                line-height: 1.25;
+            }
+            .signature-canvas-container canvas {
+                height: 120px;
+            }
+            .signature-toolbar {
+                padding: 6px 8px;
+                font-size: 0.72rem;
+            }
+            .modal-pakta-filter-grid {
+                grid-template-columns: 1fr !important;
+                padding: 0.75rem !important;
+                gap: 6px !important;
+            }
+        }
+    </style>
+</head>
+<body data-page="pakta-integritas">
+
+<header class="navbar">
+    <div class="navbar-brand">
+        <a href="index.html" target="_top" onclick="navigateTo('index'); return false;" class="brand-link">
+            <img referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id=1GUfUommgYjV-cnhU0tTB8kRJy8iXagkI&sz=w1600" alt="Logo Sekolah" class="navbar-logo">
+            <div class="brand-text">
+                <span class="brand-title">SMK NEGERI FYJ CHANNEL</span>
+                <span class="brand-subtitle">Pakta Integritas Ujian Resmi</span>
+            </div>
+        </a>
+    </div>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="index.html" target="_top" onclick="navigateTo('index'); return false;" class="nav-link"><i class="bi bi-house"></i> Beranda</a></li>
+        <li><a href="dhba.html" target="_top" onclick="navigateTo('dhba'); return false;" class="nav-link"><i class="bi bi-journal-check"></i> DHBA</a></li>
+        <li><a href="pakta-integritas.html" target="_top" onclick="navigateTo('pakta-integritas'); return false;" class="nav-link active"><i class="bi bi-shield-check"></i> Pakta Integritas</a></li>
+        <li><a href="arsip.html" target="_top" onclick="navigateTo('arsip'); return false;" class="nav-link"><i class="bi bi-archive"></i> Arsip Dokumen</a></li>
+        <li><a href="admin-dashboard.html" target="_top" onclick="openAdminPortal(); return false;" class="btn btn-secondary btn-sm"><i class="bi bi-shield-lock"></i> Admin</a></li>
+    </ul>
+</header>
+
+<div class="container" style="padding-top: 1rem; padding-bottom: 2.5rem;">
+    <!-- Mobile Tabs Switcher -->
+    <div class="mobile-tabs">
+        <button type="button" class="mobile-tab-btn active" data-tab="form" onclick="switchMobileTab('form')"><i class="bi bi-pencil-square"></i> Formulir Input</button>
+        <button type="button" class="mobile-tab-btn" data-tab="preview" onclick="switchMobileTab('preview')"><i class="bi bi-file-earmark-pdf"></i> Pratinjau Kertas A4</button>
+    </div>
+
+    <div class="split-layout">
+        <!-- PANEL FORMULIR (KIRI) -->
+        <div class="panel-form" id="panelForm">
+            <div style="margin-bottom: 1.25rem;">
+                <h1 style="font-size: 1.35rem; font-weight: 800; color: var(--text-heading); margin: 0;">Formulir Pakta Integritas Ujian</h1>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Surat pernyataan dan ikrar integritas resmi untuk Pengawas Ruang dan Panitia Pelaksana SAS.</p>
+            </div>
+
+            <form id="formPaktaIntegritas" onsubmit="event.preventDefault();">
+                <input type="hidden" id="piTahunAjaran" value="2026/2027">
+                <input type="hidden" id="piSemester" value="Ganjil">
+
+                <!-- 1. PILIH PERAN -->
+                <div class="card" style="margin-bottom: 1rem;">
+                    <div class="card-header">
+                        <span class="card-title"><i class="bi bi-person-badge"></i> 1. Pilih Peran Penugasan</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="role-selector-grid">
+                            <div class="role-card active" id="roleCardPengawas" onclick="selectPaktaRole('pengawas')">
+                                <div class="role-radio-circle"></div>
+                                <div class="role-info">
+                                    <div class="role-title">Pengawas Ruang</div>
+                                    <div class="role-desc">Guru Pengawas Ujian</div>
+                                </div>
+                            </div>
+                            <div class="role-card" id="roleCardPanitia" onclick="selectPaktaRole('panitia')">
+                                <div class="role-radio-circle"></div>
+                                <div class="role-info">
+                                    <div class="role-title">Panitia Pelaksana</div>
+                                    <div class="role-desc">Panitia Ujian SAS</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. IDENTITAS DIRI -->
+                <div class="card" style="margin-bottom: 1rem;">
+                    <div class="card-header">
+                        <span class="card-title"><i class="bi bi-person-lines-fill"></i> 2. Identitas Diri</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group" style="position: relative;">
+                            <label class="form-label" for="pi_nama">Nama Lengkap &amp; Gelar <span class="required">*</span></label>
+                            <div style="position: relative; display: flex; align-items: center;">
+                                <input type="text" id="pi_nama" list="list_guru_pi" class="form-control" style="padding-right: 36px;" placeholder="Ketik atau pilih dari daftar guru..." autocomplete="off" required oninput="handleNamaPiChange(); filterGuruDropdownPi();" onfocus="openGuruDropdownPi()">
+                                <button type="button" id="btnToggleGuruPi" onclick="toggleGuruDropdownPi(event)" title="Tampilkan daftar guru" style="position: absolute; right: 6px; background: none; border: none; color: #64748b; cursor: pointer; padding: 4px 6px; display: flex; align-items: center;">
+                                    <i class="bi bi-caret-down-fill"></i>
+                                </button>
+                            </div>
+                            <div id="dd_guru_pi" style="display: none; position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; max-height: 220px; overflow-y: auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 10px 25px rgba(15,23,42,0.12); z-index: 9999;"></div>
+                            <datalist id="list_guru_pi"></datalist>
+                            <small class="form-text text-muted">Ketik atau klik panah untuk memilih otomatis dari database guru.</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="pi_nip">NIP (Opsional)</label>
+                            <input type="text" id="pi_nip" class="form-control" placeholder="Contoh: 198501012010011001" oninput="updatePiLivePreview()">
+                            <small class="form-text text-muted">Otomatis terisi jika nama guru terdaftar di database.</small>
+                        </div>
+
+                        <div class="form-group" id="containerJabatanPanitia" style="display: none;">
+                            <label class="form-label" for="pi_jabatan">Jabatan dalam Panitia <span class="required">*</span></label>
+                            <input type="text" id="pi_jabatan" class="form-control" placeholder="Contoh: Ketua Panitia / Sekretaris / Anggota" oninput="updatePiLivePreview()">
+                            <small class="form-text text-muted">Tuliskan posisi/jabatan Anda dalam susunan panitia SAS.</small>
+                        </div>
+
+                        <div class="grid-2" style="margin-top: 10px;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label" for="pi_tempat">
+                                    <i class="bi bi-geo-alt-fill text-primary"></i> Tempat / Kota Dokumen <span class="required">*</span>
+                                </label>
+                                <input type="text" id="pi_tempat" class="form-control" value="Denpasar" required oninput="updatePiLivePreview()" placeholder="Contoh: Denpasar atau Semarapura">
+                                <small class="form-text text-muted">Nama kota yang tercetak pada titi mangsa.</small>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label" for="pi_tanggal">
+                                    <i class="bi bi-calendar-event text-primary"></i> Tanggal Surat <span class="required">*</span>
+                                </label>
+                                <input type="text" id="pi_tanggal" class="form-control" value="" required oninput="updatePiLivePreview()" placeholder="Contoh: 28 November 2026">
+                                <small class="form-text text-muted">Tanggal penandatanganan pakta integritas.</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. TANDA TANGAN DIGITAL -->
+                <div class="card" style="margin-bottom: 1.25rem;">
+                    <div class="card-header">
+                        <span class="card-title"><i class="bi bi-pen"></i> 3. Tanda Tangan Digital</span>
+                    </div>
+                    <div class="card-body">
+                        <label class="form-label">Goreskan Tanda Tangan pada Kotak di Bawah: <span class="required">*</span></label>
+                        <div class="signature-canvas-container">
+                            <canvas id="piCanvasTtd"></canvas>
+                            <div class="signature-toolbar">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="clearPiSignature()">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Bersihkan / Ulangi
+                                </button>
+                                <span style="color: var(--text-muted);"><i class="bi bi-fingerprint"></i> Sentuhan Jari / Mouse</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TOMBOL SIMPAN & DOWNLOAD -->
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <button type="button" class="btn btn-primary btn-lg" id="btnSimpanPakta" onclick="handleSimpanPakta()" style="width: 100%; font-weight: 700; padding: 0.9rem; font-size: 1rem; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                        <i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)
+                    </button>
+                    <button type="button" onclick="openArsipPaktaModal()" class="btn btn-secondary btn-sm" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                        <i class="bi bi-archive"></i> Buka Arsip Pakta Integritas
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- PANEL PRATINJAU KERTAS A4 (KANAN) -->
+        <div class="panel-preview" id="panelPreview">
+            <div class="a4-wrapper preview-sticky-wrap">
+                <!-- Toolbar Inline -->
+                <div class="preview-toolbar-inline no-print" style="width: 100%; max-width: 210mm; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+                    <span style="font-weight: 700; font-size: 0.9rem; color: var(--text-heading); display: flex; align-items: center; gap: 6px;">
+                        <i class="bi bi-file-earmark-pdf text-primary"></i> Pratinjau Kertas A4 Siap Cetak
+                    </span>
+                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-primary btn-sm btn-a4-fullscreen" onclick="toggleA4Fullscreen('panelPreview', this)" title="Tampilkan Full Layar Sesuai Mobile">
+                            <i class="bi bi-arrows-fullscreen"></i> Full Layar
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm btn-a4-fit" onclick="toggleA4FitWidth('panelPreview', this)" title="Sesuaikan lebar halaman ke layar">
+                            <i class="bi bi-aspect-ratio"></i> Pas Layar
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()" title="Cetak langsung lewat peramban">
+                            <i class="bi bi-printer"></i> Cetak
+                        </button>
+                    </div>
+                </div>
+
+                <div class="a4-page" id="printableA4Area">
+                    <!-- KOP SURAT SEKOLAH -->
+                    <div id="previewKopSurat" class="selected">
+                    
+                        <img referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id=1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-&sz=w1600" data-fallback="https://drive.google.com/thumbnail?id=1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-&sz=w1600" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;}" alt="Kop Surat" style="width: 100%; max-height: 110px; object-fit: contain; display: block; margin: 0 auto;">
+                    
+                    </div>
+
+                    <!-- JUDUL PAKTA INTEGRITAS -->
+                    <div style="text-align: center; margin: 10px 0 16px 0;">
+                        <h2 id="prevDocTitle" style="font-size: 12.5pt; font-weight: bold; margin: 0; text-transform: uppercase; font-family: 'Times New Roman', Times, serif;">
+                            PAKTA INTEGRITAS PENGAWAS RUANG
+                        </h2>
+                        <h3 id="prevSubTitle" style="font-size: 11pt; font-weight: bold; margin: 3px 0 0 0; text-transform: uppercase; font-family: 'Times New Roman', Times, serif;">
+                            KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN 2026/2027
+                        </h3>
+                    </div>
+
+                    <!-- IDENTITAS DIRI -->
+                    <table style="width: 100%; font-size: 11pt; margin-bottom: 12px; border-collapse: collapse; font-family: 'Times New Roman', Times, serif;">
+                        <tr>
+                            <td colspan="3" style="padding-bottom: 5px;">Saya yang bertanda tangan di bawah ini:</td>
+                        </tr>
+                        <tr>
+                            <td style="width: 25%; padding: 2px 0;">Nama</td>
+                            <td style="width: 3%; padding: 2px 0;">:</td>
+                            <td style="width: 72%; padding: 2px 0; font-weight: bold;" id="prevNama">-</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 2px 0;">NIP</td>
+                            <td style="padding: 2px 0;">:</td>
+                            <td style="padding: 2px 0;" id="prevNip">-</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 2px 0;" id="prevLabelJabatan">Jabatan</td>
+                            <td style="padding: 2px 0;">:</td>
+                            <td style="padding: 2px 0;" id="prevJabatan">Guru Pengawas</td>
+                        </tr>
+                    </table>
+
+                    <!-- KONTEN IKRAR PAKTA INTEGRITAS DINAMIS -->
+                    <div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.45;">
+                        <p id="prevTeksPembuka" style="margin: 0 0 8px 0; text-align: justify;"></p>
+                        <div id="prevPoinIkrar"></div>
+                        <p id="prevTeksPenutup" style="margin: 8px 0 12px 0; text-align: justify;"></p>
+                    </div>
+
+                    <!-- TANDA TANGAN PIHAK PERNYATAAN -->
+                    <div style="margin-top: 24px; float: right; width: 260px; text-align: center; font-family: 'Times New Roman', Times, serif; font-size: 11pt; page-break-inside: avoid;">
+                        <div id="prevTitimangsa"><span id="prevTempat">Denpasar</span>, <span id="prevTanggalTeks">-</span></div>
+                        <div id="prevLabelTtd" style="margin-bottom: 4px;">Yang membuat pernyataan,</div>
+                        <div style="height: 75px; display: flex; align-items: center; justify-content: center; margin-bottom: 2px;">
+                            <img id="prevImgTtd" src="" alt="TTD" style="max-height: 70px; max-width: 190px; display: none;">
+                            <div id="prevPlaceholderTtd" style="color: #94a3b8; font-style: italic; font-size: 9.5pt;">( Tanda Tangan Digital )</div>
+                        </div>
+                        <div id="prevNamaBawah" style="font-weight: bold;">Nama</div>
+                        <div id="prevNipBawah">NIP. -</div>
+                    </div>
+                    <div style="clear: both;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.85rem; border-top: 1px solid var(--border);">
+    &copy; 2026 SMK NEGERI FYJ CHANNEL &bull; Sistem Administrasi Ujian Berbasis Cloud
+</footer>
+
+<!-- MODAL ARSIP PAKTA INTEGRITAS (POPUP WEB PUBLIK) -->
+<div id="modalArsipPakta" class="modal-backdrop-custom" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:99999; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(3px);">
+    <div style="background:#ffffff; border-radius:16px; width:100%; max-width:1100px; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); overflow:hidden; border:1px solid #e2e8f0; animation:modalPop 0.2s cubic-bezier(0.16,1,0.3,1);">
+        <!-- Modal Header -->
+        <div style="padding:1.25rem 1.5rem; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; background:#f8fafc; flex-shrink:0;">
+            <div>
+                <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:var(--text-heading); display:flex; align-items:center; gap:8px;">
+                    <i class="bi bi-archive-fill text-primary"></i> Arsip Pakta Integritas Ujian
+                </h3>
+                <p style="margin:2px 0 0 0; font-size:0.8rem; color:var(--text-muted);">
+                    Daftar dokumen pernyataan integritas resmi Pengawas Ruang dan Panitia Pelaksana
+                </p>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportModalPaktaExcel()" style="display:flex; align-items:center; gap:6px;">
+                    <i class="bi bi-file-earmark-excel text-success"></i> Ekspor Rekap Excel
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeArsipPaktaModal()" style="font-size:0.9rem; padding:4px 8px;" title="Tutup">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Filter & Search Toolbar -->
+        <div class="modal-pakta-filter-grid" style="padding:1rem 1.5rem; background:#ffffff; border-bottom:1px solid #e2e8f0; display:grid; grid-template-columns:1fr 220px 180px; gap:10px; flex-shrink:0;">
+            <div>
+                <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Pencarian</label>
+                <input type="text" id="modalFilterKeyword" class="form-control" placeholder="Nama, NIP, jabatan..." oninput="filterModalPaktaTable()">
+            </div>
+            <div>
+                <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Peran Penugasan</label>
+                <select id="modalFilterPeran" class="form-select" onchange="filterModalPaktaTable()">
+                    <option value="">Semua Peran</option>
+                    <option value="pengawas">Pengawas Ruang</option>
+                    <option value="panitia">Panitia Pelaksana</option>
+                </select>
+            </div>
+            <div>
+                <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Tanggal Pernyataan</label>
+                <input type="date" id="modalFilterTanggal" class="form-control" onchange="filterModalPaktaTable()">
+            </div>
+        </div>
+
+        <!-- Table Container (Scrollable) -->
+        <div style="padding:1rem 1.5rem; overflow-y:auto; flex:1; background:#ffffff;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                <span style="font-weight:700; font-size:0.9rem; color:var(--text-heading); display:flex; align-items:center; gap:6px;">
+                    <i class="bi bi-shield-check text-primary"></i> Riwayat Pakta Integritas Terdaftar
+                </span>
+                <span class="badge" id="modalBadgeTotalPakta" style="background:#eef2ff; color:#4f46e5; font-weight:700; padding:4px 8px; border-radius:6px; font-size:0.8rem;">
+                    0 Dokumen
+                </span>
+            </div>
+
+            <div style="overflow-x:auto;">
+                <table class="table" style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+                    <thead>
+                        <tr style="background:#f8fafc; border-bottom:2px solid #e2e8f0; font-size:0.75rem; text-transform:uppercase; color:var(--text-muted);">
+                            <th style="padding:8px 10px; width:45px;">No</th>
+                            <th style="padding:8px 10px; width:110px;">Tanggal</th>
+                            <th style="padding:8px 10px; width:140px;">Peran</th>
+                            <th style="padding:8px 10px;">Nama Lengkap</th>
+                            <th style="padding:8px 10px; width:130px;">NIP</th>
+                            <th style="padding:8px 10px; width:130px;">Jabatan</th>
+                            <th style="padding:8px 10px; text-align:center; width:90px;">Tanda Tangan</th>
+                            <th style="padding:8px 10px; text-align:center; width:130px;">Berkas PDF Drive</th>
+                            <th style="padding:8px 10px; text-align:center; width:70px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modalTablePaktaBody">
+                        <tr>
+                            <td colspan="9" style="text-align:center; padding:2.5rem; color:var(--text-muted);">
+                                <i class="bi bi-arrow-repeat spin"></i> Memuat berkas arsip...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div style="padding:0.75rem 1.5rem; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc; flex-shrink:0;">
+            <span style="font-size:0.8rem; color:var(--text-muted);">
+                <i class="bi bi-info-circle"></i> Arsip ini diperbarui secara otomatis dari database spreadsheet resmi.
+            </span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeArsipPaktaModal()">
+                Tutup
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Detail Pakta Integritas (Quick View Popup) -->
+<div id="modalDetailPakta" class="modal-backdrop-custom" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.7); z-index:100000; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(3px);">
+    <div style="background:#ffffff; border-radius:14px; width:95%; max-width:500px; padding:22px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2); position:relative;">
+        <h3 style="margin-top:0; margin-bottom:12px; font-size:1.15rem; font-weight:700; color:var(--text-heading);" id="detailPaktaTitle">Detail Pakta Integritas</h3>
+        <div id="detailPaktaContent" style="font-size:0.9rem; line-height:1.6; color:#334155;"></div>
+        <div style="margin-top:18px; display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeDetailPakta()">Tutup</button>
+        </div>
+    </div>
+</div>
+
+<div id="appModalsMount"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+
+<script type="application/json" id="serverDataPakta">
+null
+</script>
+
+<script>
+var currentRole = 'pengawas';
+var canvas, ctx;
+var isDrawing = false;
+var hasDrawn = false;
+var teacherMap = {};
+
+var DEFAULT_TEMPLATES_PAKTA = {
+    pengawas: {
+        judul: 'PAKTA INTEGRITAS PENGAWAS RUANG',
+        subjudul: 'KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN [tahun_ajaran]',
+        teks_pembuka: 'Dalam rangka pelaksanaan kegiatan Sumatif Akhir Semester (SAS) [semester] Tahun Ajaran [tahun_ajaran], dengan ini menyatakan secara sadar dan sungguh-sungguh bahwa saya berkomitmen untuk:',
+        poin_ikrar: '<ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;"><li style="margin-bottom: 4px;">Melaksanakan tugas pengawasan dengan penuh tanggung jawab, disiplin, jujur, dan adil sesuai dengan Prosedur Operasi Standar (POS) Penyelenggaraan SAS yang berlaku.</li><li style="margin-bottom: 4px;">Menjaga kerahasiaan dokumen SAS, termasuk naskah soal, lembar jawaban, dan kunci jawaban, serta tidak membocorkan atau menyebarluaskannya dalam bentuk apapun.</li><li style="margin-bottom: 4px;">Tidak membantu atau memfasilitasi peserta didik dalam melakukan kecurangan (seperti memberikan petunjuk jawaban, memberi kesempatan menyontek, atau mengizinkan kerja sama).</li><li style="margin-bottom: 4px;">Menegakkan tata tertib ujian secara konsisten dan tidak diskriminatif kepada seluruh peserta ujian di ruang yang saya awasi.</li><li style="margin-bottom: 4px;">Memastikan seluruh peserta didik yang berada di ruang pengawasan saya telah menandatangani daftar hadir dan mengikuti ujian dengan tertib.</li><li style="margin-bottom: 4px;">Melaporkan setiap dugaan atau temuan pelanggaran dan kecurangan yang terjadi selama pelaksanaan ujian kepada Ketua Panitia/Kepala Sekolah.</li><li style="margin-bottom: 4px;">Menjaga integritas dan kredibilitas hasil Sumatif Akhir Tahun demi peningkatan mutu pendidikan.</li></ol>',
+        teks_penutup: 'Apabila saya melanggar hal-hal yang telah saya nyatakan dalam Pakta Integritas ini, saya bersedia dikenakan sanksi moral, sanksi administratif, hingga sanksi hukum sesuai dengan peraturan dan ketentuan perundang-undangan yang berlaku.',
+        tempat_cetak: 'Denpasar',
+        tanggal_surat: '[tanggal]',
+        label_ttd: 'Yang membuat pernyataan,'
+    },
+    panitia: {
+        judul: 'PAKTA INTEGRITAS PANITIA PELAKSANA',
+        subjudul: 'KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN [tahun_ajaran]',
+        teks_pembuka: 'Dengan ini menyatakan telah menyadari, memahami, dan berjanji untuk memegang teguh serta melaksanakan Pakta Integritas Panitia Sumatif Akhir Semester (SAS) [semester] sebagai berikut:',
+        poin_ikrar: '<ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;"><li style="margin-bottom: 5px;">Akan melaksanakan seluruh tugas dan tanggung jawab kepanitiaan dengan jujur, profesional, dan berintegritas tinggi.</li><li style="margin-bottom: 5px;">Akan menjaga kerahasiaan dan keamanan semua dokumen yang terkait dengan pelaksanaan SAS, terutama naskah soal, kunci jawaban, dan data nilai peserta didik.</li><li style="margin-bottom: 5px;">Tidak akan membocorkan, menyebarluaskan, atau memfasilitasi kebocoran naskah soal/jawaban kepada siapapun, baik sebelum, selama, maupun sesudah pelaksanaan SAS.</li><li style="margin-bottom: 5px;">Akan melaksanakan tugas sesuai dengan pedoman dan prosedur pelaksanaan SAS yang telah ditetapkan oleh sekolah/madrasah.</li><li style="margin-bottom: 5px;">Akan bekerja sama dan berkoordinasi dengan seluruh anggota panitia dan pihak terkait demi kelancaran dan kesuksesan pelaksanaan SAS.</li></ol>',
+        teks_penutup: 'Pernyataan ini dibuat dengan kesadaran penuh dan tanpa paksaan dari pihak manapun, serta akan saya laksanakan dengan sebaik-baiknya.',
+        tempat_cetak: 'Denpasar',
+        tanggal_surat: '[tanggal]',
+        label_ttd: 'Yang membuat pernyataan,'
+    }
+};
+var templatesPaktaData = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES_PAKTA));
+
+onDocumentReady(function() {
+    initCanvas();
+    setDefaultDate();
+
+    if (window.AppStore && window.AppStore.subscribe) {
+        window.AppStore.subscribe(function(data) {
+            hydratePaktaFromStore(data);
+        });
+    }
+
+    if (window.AppStore && window.AppStore.loadInitialData) {
+        window.AppStore.loadInitialData(function(data) {
+            hydratePaktaFromStore(data);
+        });
+    } else {
+        populateTeacherDatalist();
+    }
+
+    document.addEventListener('click', function(e) {
+        var dd = document.getElementById('dd_guru_pi');
+        if (dd && !e.target.closest('#dd_guru_pi') && !e.target.closest('#pi_nama') && !e.target.closest('#btnToggleGuruPi')) {
+            dd.style.display = 'none';
+        }
+    });
+
+    if (window.google && google.script && google.script.run && google.script.run.apiGetTemplatePaktaList) {
+        google.script.run.withSuccessHandler(function(res) {
+            if (res && res.success && Array.isArray(res.templates) && res.templates.length > 0) {
+                res.templates.forEach(function(tp) {
+                    if (tp.jenis_pakta) templatesPaktaData[tp.jenis_pakta] = tp;
+                });
+                applyTemplateFieldsForRole(currentRole);
+                updatePiLivePreview();
+            }
+        }).apiGetTemplatePaktaList();
+    }
+
+    updatePiLivePreview();
+});
+
+function hydratePaktaFromStore(data) {
+    if (!data) return;
+    if (data.settings) {
+        if (typeof applySettingsToDOM === 'function') applySettingsToDOM(data.settings);
+        if (data.settings.tahun_ajaran_aktif) {
+            var elTh = document.getElementById('piTahunAjaran');
+            if (elTh) elTh.value = data.settings.tahun_ajaran_aktif;
+        }
+        if (data.settings.semester_aktif) {
+            var elSm = document.getElementById('piSemester');
+            if (elSm) elSm.value = data.settings.semester_aktif;
+        }
+        if (data.settings.tempat_cetak) {
+            var elTp = document.getElementById('pi_tempat');
+            if (elTp && (!elTp.value || elTp.value === 'Denpasar')) elTp.value = data.settings.tempat_cetak;
+        }
+    }
+    if (Array.isArray(data.template_pakta)) {
+        data.template_pakta.forEach(function(tp) {
+            if (tp.jenis_pakta) templatesPaktaData[tp.jenis_pakta] = tp;
+        });
+        applyTemplateFieldsForRole(currentRole);
+    }
+    populateTeacherDatalist(data.teachers || []);
+    updatePiLivePreview();
+}
+
+function switchMobileTab(tab) {
+    document.querySelectorAll('.mobile-tab-btn').forEach(function(b) {
+        b.classList.remove('active');
+        if (b.getAttribute('data-tab') === tab) b.classList.add('active');
+    });
+    var formEl = document.getElementById('panelForm');
+    var prevEl = document.getElementById('panelPreview');
+    if (tab === 'form') {
+        if (formEl) formEl.style.display = 'block';
+        if (prevEl) prevEl.style.display = 'none';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+        if (formEl) formEl.style.display = 'none';
+        if (prevEl) prevEl.style.display = 'block';
+        updatePiLivePreview();
+        if (window.innerWidth <= 1023 && window.applyA4FitScale) {
+            if (prevEl) {
+                prevEl.classList.add('a4-fit-mode');
+                setTimeout(function() { window.applyA4FitScale(prevEl, true); }, 50);
+            }
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+window.switchMobileTab = switchMobileTab;
+
+window.addEventListener('resize', function() {
+    if (window.innerWidth >= 1024) {
+        var pf = document.getElementById('panelForm');
+        var pp = document.getElementById('panelPreview');
+        if (pf) pf.style.display = '';
+        if (pp) pp.style.display = '';
+    }
+});
+
+function initCanvas() {
+    canvas = document.getElementById('piCanvasTtd');
+    if (!canvas) return;
+    ctx = canvas.getContext('2d');
+
+    // Resize canvas based on client bounding box with DPR support & data preservation
+    function resizeCanvas() {
+        var rect = canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        var dpr = window.devicePixelRatio || 1;
+        var savedData = hasDrawn ? canvas.toDataURL('image/png') : null;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.scale(dpr, dpr);
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0f172a';
+        if (savedData) {
+            var img = new Image();
+            img.onload = function() {
+                ctx.drawImage(img, 0, 0, rect.width, rect.height);
+            };
+            img.src = savedData;
+        }
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    // Mouse events
+    canvas.addEventListener('mousedown', function(e) {
+        isDrawing = true;
+        hasDrawn = true;
+        var pos = getCanvasPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+    });
+    canvas.addEventListener('mousemove', function(e) {
+        if (!isDrawing) return;
+        var pos = getCanvasPos(e);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        syncTtdToPreview();
+    });
+    window.addEventListener('mouseup', function() {
+        if (isDrawing) {
+            isDrawing = false;
+            syncTtdToPreview();
+        }
+    });
+
+    // Touch events
+    canvas.addEventListener('touchstart', function(e) {
+        if (e.target === canvas) e.preventDefault();
+        isDrawing = true;
+        hasDrawn = true;
+        var touch = e.touches[0];
+        var pos = getCanvasPos(touch);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', function(e) {
+        if (e.target === canvas) e.preventDefault();
+        if (!isDrawing) return;
+        var touch = e.touches[0];
+        var pos = getCanvasPos(touch);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        syncTtdToPreview();
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', function(e) {
+        if (e.target === canvas) e.preventDefault();
+        isDrawing = false;
+        syncTtdToPreview();
+    }, { passive: false });
+}
+
+function getCanvasPos(e) {
+    var rect = canvas.getBoundingClientRect();
+    return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+    };
+}
+
+function clearPiSignature() {
+    if (!canvas || !ctx) return;
+    var dpr = window.devicePixelRatio || 1;
+    ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+    hasDrawn = false;
+    var prevImg = document.getElementById('prevImgTtd');
+    var prevPlace = document.getElementById('prevPlaceholderTtd');
+    if (prevImg) {
+        prevImg.src = '';
+        prevImg.style.display = 'none';
+    }
+    if (prevPlace) prevPlace.style.display = 'block';
+}
+
+function syncTtdToPreview() {
+    if (!hasDrawn || !canvas) return;
+    var dataUrl = canvas.toDataURL('image/png');
+    var prevImg = document.getElementById('prevImgTtd');
+    var prevPlace = document.getElementById('prevPlaceholderTtd');
+    if (prevImg && prevPlace) {
+        prevImg.src = dataUrl;
+        prevImg.style.display = 'block';
+        prevPlace.style.display = 'none';
+    }
+}
+
+var paktaTeachersCache = [];
+
+function populateTeacherDatalist(optTeachers) {
+    var teachers = Array.isArray(optTeachers) ? optTeachers : [];
+    if (teachers.length === 0 && window.AppStore && window.AppStore.data && window.AppStore.data.teachers) {
+        teachers = window.AppStore.data.teachers;
+    }
+
+    var datalist = document.getElementById('list_guru_pi');
+    if (datalist) datalist.innerHTML = '';
+    teacherMap = {};
+    paktaTeachersCache = [];
+
+    teachers.forEach(function(t) {
+        if (String(t.aktif) === '0' || String(t.is_active) === '0') return;
+        var nama = String(t.nama || '').trim();
+        var nip = String(t.nip || '').trim();
+        if (!nama) return;
+        teacherMap[nama.toLowerCase()] = { nama: nama, nip: nip };
+        paktaTeachersCache.push({ nama: nama, nip: nip });
+        if (datalist) {
+            var opt = document.createElement('option');
+            opt.value = nama;
+            if (nip && nip !== '-') opt.label = 'NIP. ' + nip;
+            datalist.appendChild(opt);
+        }
+    });
+    renderGuruDropdownListPi('');
+}
+
+function renderGuruDropdownListPi(query) {
+    var dd = document.getElementById('dd_guru_pi');
+    if (!dd) return;
+    var q = String(query || '').trim().toLowerCase();
+    var matches = paktaTeachersCache.filter(function(t) {
+        return !q || t.nama.toLowerCase().indexOf(q) !== -1 || (t.nip && t.nip.toLowerCase().indexOf(q) !== -1);
+    });
+    if (matches.length === 0) {
+        dd.innerHTML = '<div style="padding: 10px 12px; font-size: 0.82rem; color: #64748b;">Tidak ada guru yang cocok di database.</div>';
+        return;
+    }
+    dd.innerHTML = matches.map(function(t) {
+        var nipSub = (t.nip && t.nip !== '-') ? '<div style="font-size: 0.74rem; color: #64748b;">NIP. ' + escapeHtml(t.nip) + '</div>' : '';
+        return '<button type="button" onclick="selectGuruFromDropdownPi(\'' + escapeHtml(t.nama).replace(/'/g, '&#39;') + '\', \'' + escapeHtml(t.nip || '').replace(/'/g, '&#39;') + '\')" style="display:block; width:100%; text-align:left; padding: 8px 12px; border:none; border-bottom:1px solid #f1f5f9; background:#fff; cursor:pointer;">' +
+            '<div style="font-weight:600; font-size:0.86rem; color:#0f172a;">' + escapeHtml(t.nama) + '</div>' + nipSub +
+            '</button>';
+    }).join('');
+}
+
+function openGuruDropdownPi() {
+    var dd = document.getElementById('dd_guru_pi');
+    var inp = document.getElementById('pi_nama');
+    if (!dd) return;
+    renderGuruDropdownListPi(inp ? inp.value : '');
+    dd.style.display = 'block';
+}
+
+function filterGuruDropdownPi() {
+    var dd = document.getElementById('dd_guru_pi');
+    var inp = document.getElementById('pi_nama');
+    if (!dd) return;
+    renderGuruDropdownListPi(inp ? inp.value : '');
+    dd.style.display = 'block';
+}
+
+function toggleGuruDropdownPi(e) {
+    if (e) { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} }
+    var dd = document.getElementById('dd_guru_pi');
+    if (!dd) return;
+    if (dd.style.display === 'block') {
+        dd.style.display = 'none';
+    } else {
+        renderGuruDropdownListPi('');
+        dd.style.display = 'block';
+    }
+}
+
+function selectGuruFromDropdownPi(nama, nip) {
+    var inpNama = document.getElementById('pi_nama');
+    var inpNip = document.getElementById('pi_nip');
+    var dd = document.getElementById('dd_guru_pi');
+    if (inpNama) inpNama.value = nama;
+    if (inpNip) inpNip.value = (nip && nip !== '-') ? nip : '';
+    if (dd) dd.style.display = 'none';
+    updatePiLivePreview();
+}
+
+function handleNamaPiChange() {
+    var inputNama = document.getElementById('pi_nama');
+    var inputNip = document.getElementById('pi_nip');
+    var val = (inputNama ? inputNama.value : '').trim().toLowerCase();
+
+    if (val && teacherMap[val] && teacherMap[val].nip && inputNip) {
+        inputNip.value = teacherMap[val].nip;
+    }
+    updatePiLivePreview();
+}
+
+function selectPaktaRole(role) {
+    currentRole = role;
+    var cardPengawas = document.getElementById('roleCardPengawas');
+    var cardPanitia = document.getElementById('roleCardPanitia');
+    var containerJabatan = document.getElementById('containerJabatanPanitia');
+
+    if (role === 'panitia') {
+        if (cardPanitia) cardPanitia.classList.add('active');
+        if (cardPengawas) cardPengawas.classList.remove('active');
+        if (containerJabatan) containerJabatan.style.display = 'block';
+    } else {
+        if (cardPengawas) cardPengawas.classList.add('active');
+        if (cardPanitia) cardPanitia.classList.remove('active');
+        if (containerJabatan) containerJabatan.style.display = 'none';
+    }
+
+    applyTemplateFieldsForRole(role);
+    updatePiLivePreview();
+}
+
+function applyTemplateFieldsForRole(role) {
+    var def = DEFAULT_TEMPLATES_PAKTA[role] || {};
+    var tpl = templatesPaktaData[role] || def;
+    var elTempat = document.getElementById('pi_tempat');
+    var elTgl = document.getElementById('pi_tanggal');
+    if (elTempat && tpl.tempat_cetak) {
+        elTempat.value = tpl.tempat_cetak;
+    }
+    if (elTgl) {
+        if (tpl.tanggal_surat && tpl.tanggal_surat !== '[tanggal]') {
+            elTgl.value = tpl.tanggal_surat;
+        } else {
+            var today = new Date();
+            var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            elTgl.value = today.getDate() + ' ' + months[today.getMonth()] + ' ' + today.getFullYear();
+        }
+    }
+}
+
+function setDefaultDate() {
+    var today = new Date();
+    var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var dateStr = today.getDate() + ' ' + months[today.getMonth()] + ' ' + today.getFullYear();
+    var inputTgl = document.getElementById('pi_tanggal');
+    if (inputTgl && !inputTgl.value) {
+        inputTgl.value = dateStr;
+    }
+    var prevDateEl = document.getElementById('prevTanggalTeks');
+    if (prevDateEl) prevDateEl.textContent = dateStr;
+}
+
+function updatePiLivePreview() {
+    var nama = (document.getElementById('pi_nama') ? document.getElementById('pi_nama').value.trim() : '') || '-';
+    var nip = (document.getElementById('pi_nip') ? document.getElementById('pi_nip').value.trim() : '') || '-';
+    var jabatan = (document.getElementById('pi_jabatan') ? document.getElementById('pi_jabatan').value.trim() : '') || 'Anggota';
+    var tempat = (document.getElementById('pi_tempat') ? document.getElementById('pi_tempat').value.trim() : '') || 'Denpasar';
+    var tanggal = (document.getElementById('pi_tanggal') ? document.getElementById('pi_tanggal').value.trim() : '') || '-';
+
+    var prevNama = document.getElementById('prevNama');
+    var prevNip = document.getElementById('prevNip');
+    var prevJabatan = document.getElementById('prevJabatan');
+    var prevLabelJabatan = document.getElementById('prevLabelJabatan');
+    var prevDocTitle = document.getElementById('prevDocTitle');
+    var prevSubTitle = document.getElementById('prevSubTitle');
+    var prevNamaBawah = document.getElementById('prevNamaBawah');
+    var prevNipBawah = document.getElementById('prevNipBawah');
+    var prevTeksPembuka = document.getElementById('prevTeksPembuka');
+    var prevPoinIkrar = document.getElementById('prevPoinIkrar');
+    var prevTeksPenutup = document.getElementById('prevTeksPenutup');
+    var prevTempat = document.getElementById('prevTempat');
+    var prevTanggalTeks = document.getElementById('prevTanggalTeks');
+    var prevLabelTtd = document.getElementById('prevLabelTtd');
+
+    if (prevNama) prevNama.textContent = (nama !== '-') ? nama : '-';
+    if (prevNip) prevNip.textContent = (nip !== '-') ? nip : '-';
+    if (prevNamaBawah) prevNamaBawah.textContent = (nama !== '-') ? nama : 'Nama';
+    if (prevNipBawah) prevNipBawah.textContent = 'NIP. ' + ((nip !== '-') ? nip : '-');
+    if (prevTempat) prevTempat.textContent = tempat;
+    if (prevTanggalTeks) prevTanggalTeks.textContent = tanggal;
+
+    if (currentRole === 'panitia') {
+        if (prevLabelJabatan) prevLabelJabatan.textContent = 'Jabatan dalam panitia';
+        if (prevJabatan) prevJabatan.textContent = jabatan || 'Anggota';
+    } else {
+        if (prevLabelJabatan) prevLabelJabatan.textContent = 'Jabatan';
+        if (prevJabatan) prevJabatan.textContent = 'Guru Pengawas';
+    }
+
+    var def = DEFAULT_TEMPLATES_PAKTA[currentRole] || {};
+    var tpl = templatesPaktaData[currentRole] || def;
+    var thn = (document.getElementById('piTahunAjaran') ? document.getElementById('piTahunAjaran').value : '2026/2027');
+    var smt = (document.getElementById('piSemester') ? document.getElementById('piSemester').value : 'Ganjil');
+
+    function parseTokens(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/\[tahun_ajaran\]/g, thn)
+            .replace(/\[semester\]/g, smt)
+            .replace(/\[nama\]/g, (nama !== '-') ? nama : 'Nama')
+            .replace(/\[nip\]/g, (nip !== '-') ? nip : '-')
+            .replace(/\[jabatan\]/g, currentRole === 'panitia' ? (jabatan || 'Anggota') : 'Guru Pengawas')
+            .replace(/\[tempat_cetak\]/g, tempat)
+            .replace(/\[tanggal\]/g, tanggal);
+    }
+
+    var judul = (tpl.judul && tpl.judul.trim()) ? tpl.judul : (def.judul || (currentRole === 'panitia' ? 'PAKTA INTEGRITAS PANITIA PELAKSANA' : 'PAKTA INTEGRITAS PENGAWAS RUANG'));
+    var subjudul = (tpl.subjudul && tpl.subjudul.trim()) ? tpl.subjudul : (def.subjudul || ('KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN ' + thn));
+    var pembuka = (tpl.teks_pembuka && tpl.teks_pembuka.trim()) ? tpl.teks_pembuka : (def.teks_pembuka || '');
+    var poin = (tpl.poin_ikrar && tpl.poin_ikrar.trim()) ? tpl.poin_ikrar : (def.poin_ikrar || '');
+    var penutup = (tpl.teks_penutup && tpl.teks_penutup.trim()) ? tpl.teks_penutup : (def.teks_penutup || '');
+    var labelTtd = (tpl.label_ttd && tpl.label_ttd.trim()) ? tpl.label_ttd : (def.label_ttd || 'Yang membuat pernyataan,');
+
+    if (prevDocTitle) prevDocTitle.textContent = parseTokens(judul);
+    if (prevSubTitle) prevSubTitle.textContent = parseTokens(subjudul);
+    if (prevTeksPembuka) prevTeksPembuka.textContent = parseTokens(pembuka);
+    if (prevPoinIkrar) prevPoinIkrar.innerHTML = parseTokens(poin);
+    if (prevTeksPenutup) prevTeksPenutup.textContent = parseTokens(penutup);
+    if (prevLabelTtd) prevLabelTtd.textContent = parseTokens(labelTtd);
+}
+
+function toggleZoomA4(btn) {
+    if (window.toggleA4FitWidth) {
+        window.toggleA4FitWidth('panelPreview', btn);
+    }
+}
+
+function handleSimpanPakta() {
+    var nama = (document.getElementById('pi_nama') ? document.getElementById('pi_nama').value.trim() : '');
+    var nip = (document.getElementById('pi_nip') ? document.getElementById('pi_nip').value.trim() : '');
+    var jabatan = (document.getElementById('pi_jabatan') ? document.getElementById('pi_jabatan').value.trim() : '');
+
+    if (!nama) {
+        showGlobalToast('Harap masukkan Nama Lengkap & Gelar terlebih dahulu.', 'warning');
+        document.getElementById('pi_nama').focus();
+        return;
+    }
+
+    if (currentRole === 'panitia' && !jabatan) {
+        showGlobalToast('Harap isi Jabatan dalam Panitia terlebih dahulu.', 'warning');
+        document.getElementById('pi_jabatan').focus();
+        return;
+    }
+
+    if (!hasDrawn) {
+        showGlobalToast('Harap bubuhkan tanda tangan digital pada kotak yang tersedia.', 'warning');
+        return;
+    }
+
+    // 1. Sinkronisasi penuh teks dan tanda tangan ke pratinjau DOM
+    updatePiLivePreview();
+    syncTtdToPreview();
+
+    var btn = document.getElementById('btnSimpanPakta');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Menyimpan ke Database & Membuat PDF...';
+
+    var elTh = document.getElementById('piTahunAjaran');
+    var elSm = document.getElementById('piSemester');
+    var tempatVal = (document.getElementById('pi_tempat') ? document.getElementById('pi_tempat').value.trim() : 'Denpasar');
+    var tglVal = (document.getElementById('pi_tanggal') ? document.getElementById('pi_tanggal').value.trim() : new Date().toISOString().split('T')[0]);
+
+    var cleanNama = nama.replace(/[^a-zA-Z0-9_-]/g, '_');
+    var fileBaseName = 'Pakta_Integritas_' + (currentRole === 'panitia' ? 'Panitia' : 'Pengawas') + '_' + cleanNama;
+
+    var element = document.getElementById('printableA4Area');
+    if (!element) return;
+
+    // 2. Clone elemen cetak ke wadah independen di body
+    // Ini menjamin dokumen TERLIHAT 100% dan BERDIMENSI NYATA (tidak terpengaruh mode tab mobile / display:none)
+    var clone = element.cloneNode(true);
+    clone.id = 'printableA4Area_pdf_clone';
+    clone.style.boxShadow = 'none';
+    clone.style.border = 'none';
+    clone.style.borderRadius = '0';
+    clone.style.minHeight = 'auto';
+    clone.style.width = '210mm';
+    clone.style.maxWidth = '210mm';
+    clone.style.transform = 'none';
+    clone.style.setProperty('margin', '0', 'important');
+    clone.style.padding = '15mm 20mm';
+    clone.style.background = '#ffffff';
+    clone.style.boxSizing = 'border-box';
+    clone.style.display = 'block';
+    clone.style.visibility = 'visible';
+
+    // Salin gambar tanda tangan dan kop surat secara eksplisit agar data base64 terjamin utuh
+    var origPrevImg = element.querySelector('#prevImgTtd');
+    var clonePrevImg = clone.querySelector('#prevImgTtd');
+    if (origPrevImg && clonePrevImg && origPrevImg.src) {
+        clonePrevImg.src = origPrevImg.src;
+        clonePrevImg.style.display = 'block';
+    }
+    var origKopImg = element.querySelector('#previewKopSurat img');
+    var cloneKopImg = clone.querySelector('#previewKopSurat img');
+    if (origKopImg && cloneKopImg && origKopImg.src) {
+        cloneKopImg.src = origKopImg.src;
+        cloneKopImg.style.display = 'block';
+    }
+
+    var wrapper = document.createElement('div');
+    wrapper.style.position = 'absolute';
+    wrapper.style.left = '0';
+    wrapper.style.top = '0';
+    wrapper.style.width = '210mm';
+    wrapper.style.zIndex = '-9999';
+    wrapper.style.opacity = '1';
+    wrapper.style.background = '#ffffff';
+    wrapper.style.overflow = 'visible';
+    wrapper.appendChild(clone);
+    document.body.appendChild(wrapper);
+
+    function cleanupClone() {
+        if (wrapper && wrapper.parentNode) {
+            wrapper.parentNode.removeChild(wrapper);
+        }
+    }
+
+    function sendPayload(pdfBase64) {
+        var payload = {
+            jenis_pakta: currentRole,
+            nama_lengkap: nama,
+            nip: nip || '-',
+            jabatan: currentRole === 'panitia' ? (jabatan || 'Anggota') : 'Guru Pengawas',
+            tahun_ajaran: (elTh ? elTh.value : '2026/2027'),
+            semester: (elSm ? elSm.value : 'Ganjil'),
+            tempat_cetak: tempatVal,
+            tanggal_pernyataan: tglVal,
+            ttd_digital: canvas ? canvas.toDataURL('image/png') : '',
+            pdf_base64: pdfBase64 || ''
+        };
+
+        google.script.run
+            .withSuccessHandler(function(res) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)';
+
+                if (res && res.success) {
+                    var driveMsg = res.drive_url
+                        ? '<div style="margin-top: 10px;"><a href="' + res.drive_url + '" target="_blank" class="btn btn-primary btn-sm"><i class="bi bi-google"></i> Buka File PDF di Google Drive</a></div>'
+                        : '';
+                    showGlobalNotificationDialog(
+                        'Berhasil Disimpan & Diunduh',
+                        'Pakta Integritas atas nama <strong>' + escapeHtml(nama) + '</strong> berhasil disimpan ke database dan diarsipkan ke Google Drive!<br><br>Berkas PDF juga telah diunduh ke perangkat Anda.' + driveMsg,
+                        'success'
+                    );
+                } else {
+                    showGlobalNotificationDialog('Peringatan', 'Gagal mencatat ke server: ' + (res && res.message ? res.message : ''), 'warning');
+                }
+            })
+            .withFailureHandler(function(err) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)';
+                showGlobalNotificationDialog('Peringatan', 'Gagal tersambung ke database Google: ' + (err.message || err), 'warning');
+            })
+            .apiSavePaktaIntegritas(payload);
+    }
+
+    function replaceImgWithCanvas(imgEl, dataUri, maxW, maxH, done) {
+        if (!imgEl || !imgEl.parentNode || !dataUri) {
+            if (done) done();
+            return;
+        }
+        var im = new Image();
+        if (dataUri.indexOf('data:') !== 0) {
+            im.crossOrigin = 'anonymous';
+        }
+        im.onload = function() {
+            try {
+                var nw = im.naturalWidth || maxW;
+                var nh = im.naturalHeight || maxH;
+                var ratio = Math.min(maxW / nw, maxH / nh);
+                var drawW = Math.max(1, Math.round(nw * ratio));
+                var drawH = Math.max(1, Math.round(nh * ratio));
+
+                var cvs = document.createElement('canvas');
+                cvs.width = drawW * 2;
+                cvs.height = drawH * 2;
+                cvs.style.width = drawW + 'px';
+                cvs.style.height = drawH + 'px';
+                cvs.style.display = 'block';
+                cvs.style.margin = '0 auto';
+
+                var ctx = cvs.getContext('2d');
+                ctx.scale(2, 2);
+                ctx.drawImage(im, 0, 0, drawW, drawH);
+
+                if (imgEl.parentNode) {
+                    imgEl.parentNode.replaceChild(cvs, imgEl);
+                }
+            } catch (eCvs) {
+                console.warn('Gagal konversi img ke canvas:', eCvs);
+            }
+            if (done) done();
+        };
+        im.onerror = function() {
+            if (done) done();
+        };
+        im.src = dataUri;
+    }
+
+    function resolveKopDataUri(imgEl, callback) {
+        var src = imgEl ? (imgEl.src || '') : '';
+        if (!src) {
+            callback('');
+            return;
+        }
+        if (src.indexOf('data:image/') === 0) {
+            callback(src);
+            return;
+        }
+        if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+            try {
+                var c = document.createElement('canvas');
+                c.width = imgEl.naturalWidth;
+                c.height = imgEl.naturalHeight;
+                c.getContext('2d').drawImage(imgEl, 0, 0);
+                var testUri = c.toDataURL('image/png');
+                if (testUri && testUri.indexOf('data:image/') === 0) {
+                    callback(testUri);
+                    return;
+                }
+            } catch (eTaint) {}
+        }
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    if (res && res.success && res.dataUri && res.dataUri.indexOf('data:image/') === 0) {
+                        callback(res.dataUri);
+                    } else {
+                        callback(src);
+                    }
+                })
+                .withFailureHandler(function() {
+                    callback(src);
+                })
+                .apiGetKopBase64();
+        } else {
+            callback(src);
+        }
+    }
+
+    function runPdfExport() {
+        if (!window.html2pdf) {
+            cleanupClone();
+            sendPayload('');
+            window.print();
+            return;
+        }
+        var opt = {
+            margin: 0,
+            filename: fileBaseName + '.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: {
+                scale: 2,
+                useCORS: true,
+                allowTaint: false,
+                x: 0,
+                y: 0,
+                scrollX: 0,
+                scrollY: 0,
+                windowWidth: 1200,
+                windowHeight: 1400,
+                logging: false
+            },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        requestAnimationFrame(function() {
+            html2pdf().set(opt).from(clone).toContainer().then(function() {
+                if (this.prop && this.prop.overlay) {
+                    this.prop.overlay.style.width = '210mm';
+                    this.prop.overlay.style.minWidth = '210mm';
+                    this.prop.overlay.style.height = 'auto';
+                    this.prop.overlay.style.minHeight = '297mm';
+                    this.prop.overlay.style.overflow = 'visible';
+                }
+                if (this.prop && this.prop.container) {
+                    this.prop.container.style.margin = '0';
+                    this.prop.container.style.left = '0';
+                    this.prop.container.style.right = 'auto';
+                    this.prop.container.style.top = '0';
+                }
+            }).toPdf().get('pdf').then(function(pdfObj) {
+                cleanupClone();
+
+                var pdfDataUri = '';
+                try {
+                    pdfDataUri = pdfObj.output('datauristring');
+                } catch (eUri) {
+                    console.warn('Gagal generate datauristring:', eUri);
+                }
+
+                try {
+                    pdfObj.save(fileBaseName + '.pdf');
+                } catch (eSave) {
+                    console.warn('Gagal trigger save lokal:', eSave);
+                }
+
+                sendPayload(pdfDataUri);
+            }).catch(function(pdfErr) {
+                cleanupClone();
+                console.warn('html2pdf error, fallback to print:', pdfErr);
+                sendPayload('');
+                window.print();
+            });
+        });
+    }
+
+    var ttdUri = (origPrevImg && origPrevImg.src) ? origPrevImg.src : (canvas ? canvas.toDataURL('image/png') : '');
+    var cloneKopBox = clone.querySelector('#previewKopSurat');
+    var isKopBanner = cloneKopBox && cloneKopBox.classList.contains('kop-surat-banner');
+    var kopMaxW = isKopBanner ? 680 : 75;
+    var kopMaxH = isKopBanner ? 110 : 75;
+
+    resolveKopDataUri(origKopImg, function(resolvedKopUri) {
+        if (resolvedKopUri && origKopImg && origKopImg.src !== resolvedKopUri && resolvedKopUri.indexOf('data:image/') === 0) {
+            origKopImg.src = resolvedKopUri;
+        }
+        var pending = 0;
+        var finished = false;
+        function checkDone() {
+            if (!finished && pending <= 0) {
+                finished = true;
+                runPdfExport();
+            }
+        }
+        if (cloneKopImg && resolvedKopUri) pending++;
+        if (clonePrevImg && ttdUri) pending++;
+        if (pending === 0) {
+            runPdfExport();
+            return;
+        }
+        if (cloneKopImg && resolvedKopUri) {
+            replaceImgWithCanvas(cloneKopImg, resolvedKopUri, kopMaxW, kopMaxH, function() {
+                pending--;
+                checkDone();
+            });
+        }
+        if (clonePrevImg && ttdUri) {
+            replaceImgWithCanvas(clonePrevImg, ttdUri, 190, 70, function() {
+                pending--;
+                checkDone();
+            });
+        }
+    });
+}
+
+// =========================================================
+// MODAL ARSIP PAKTA INTEGRITAS (POPUP WEB PUBLIK)
+// =========================================================
+var modalPaktaList = [];
+
+function openArsipPaktaModal() {
+    var modal = document.getElementById('modalArsipPakta');
+    if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        loadModalPaktaData();
+    }
+}
+
+function closeArsipPaktaModal() {
+    var modal = document.getElementById('modalArsipPakta');
+    if (modal) {
+        modal.style.display = 'none';
+        document.body.style.overflow = '';
+    }
+}
+
+function loadModalPaktaData() {
+    var tbody = document.getElementById('modalTablePaktaBody');
+    if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:2.5rem; color:var(--text-muted);">' +
+            '<i class="bi bi-arrow-repeat spin" style="font-size:1.5rem; display:block; margin-bottom:6px;"></i>' +
+            'Memuat berkas arsip...</td></tr>';
+    }
+
+    if (window.google && google.script && google.script.run && google.script.run.apiGetPaktaIntegritasArchives) {
+        google.script.run
+            .withSuccessHandler(function(res) {
+                modalPaktaList = (res && res.data) ? res.data : [];
+                renderModalPaktaTable(modalPaktaList);
+            })
+            .withFailureHandler(function(err) {
+                if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:2rem; color:var(--danger);">' +
+                        '<i class="bi bi-exclamation-triangle"></i> Gagal memuat data arsip: ' + escapeHtml(err.message || err) + '</td></tr>';
+                }
+            })
+            .apiGetPaktaIntegritasArchives();
+    }
+}
+
+function filterModalPaktaTable() {
+    var keyword = (document.getElementById('modalFilterKeyword') ? document.getElementById('modalFilterKeyword').value.trim().toLowerCase() : '');
+    var peran = (document.getElementById('modalFilterPeran') ? document.getElementById('modalFilterPeran').value : '');
+    var tanggal = (document.getElementById('modalFilterTanggal') ? document.getElementById('modalFilterTanggal').value : '');
+
+    var filtered = modalPaktaList.filter(function(item) {
+        if (peran && String(item.jenis_pakta || '').toLowerCase() !== peran.toLowerCase()) {
+            return false;
+        }
+        if (tanggal && String(item.tanggal_pernyataan || '').indexOf(tanggal) === -1) {
+            return false;
+        }
+        if (keyword) {
+            var full = (String(item.nama_lengkap || '') + ' ' + String(item.nip || '') + ' ' + String(item.jabatan || '')).toLowerCase();
+            if (full.indexOf(keyword) === -1) {
+                return false;
+            }
+        }
+        return true;
+    });
+
+    renderModalPaktaTable(filtered);
+}
+
+function renderModalPaktaTable(data) {
+    var tbody = document.getElementById('modalTablePaktaBody');
+    var badge = document.getElementById('modalBadgeTotalPakta');
+    if (badge) badge.textContent = (data ? data.length : 0) + ' Dokumen';
+    if (!tbody) return;
+
+    if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">' +
+            '<i class="bi bi-folder2-open" style="font-size: 2rem; display: block; margin-bottom: 0.5rem;"></i>' +
+            'Belum ada data arsip Pakta Integritas yang tersimpan.</td></tr>';
+        return;
+    }
+
+    try {
+        var html = '';
+        data.forEach(function(item, idx) {
+            var isPanitia = (item.jenis_pakta === 'panitia');
+            var peranBadge = isPanitia
+                ? '<span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700;"><i class="bi bi-people"></i> Panitia Pelaksana</span>'
+                : '<span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;"><i class="bi bi-person-check"></i> Pengawas Ruang</span>';
+
+            var ttdThumbnail = item.ttd_digital
+                ? '<img src="' + item.ttd_digital + '" alt="TTD" style="max-height: 28px; max-width: 70px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px; background: #fff; cursor: pointer;" onclick="viewModalDetailPakta(' + item.id + ')" title="Klik untuk perbesar">'
+                : '<span style="color:var(--text-muted); font-size:0.75rem;">-</span>';
+
+            var driveLink = item.drive_file_url
+                ? '<a href="' + item.drive_file_url + '" target="_blank" class="btn btn-secondary btn-sm" style="padding: 2px 8px; font-size: 0.75rem; text-decoration: none;" title="Buka PDF di Google Drive"><i class="bi bi-google-drive" style="color: #0f9d58;"></i> Unduh / Buka</a>'
+                : '<span style="color:var(--text-muted); font-size:0.75rem;">Tersimpan Database</span>';
+
+            html += '<tr>' +
+                '<td>' + (idx + 1) + '</td>' +
+                '<td>' + (item.tanggal_pernyataan || '-') + '</td>' +
+                '<td>' + peranBadge + '</td>' +
+                '<td><strong>' + escapeHtml(item.nama_lengkap || '-') + '</strong></td>' +
+                '<td>' + escapeHtml(item.nip || '-') + '</td>' +
+                '<td>' + escapeHtml(item.jabatan || '-') + '</td>' +
+                '<td style="text-align: center;">' + ttdThumbnail + '</td>' +
+                '<td style="text-align: center;">' + driveLink + '</td>' +
+                '<td style="text-align: center; white-space: nowrap;">' +
+                '<button type="button" class="btn btn-secondary btn-sm" onclick="viewModalDetailPakta(' + item.id + ')" title="Lihat Detail" style="padding: 2px 7px;"><i class="bi bi-eye"></i></button>' +
+                '</td>' +
+                '</tr>';
+        });
+        tbody.innerHTML = html;
+    } catch (err) {
+        console.error('renderModalPaktaTable error:', err);
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:2rem; color:var(--danger);">' +
+            '<i class="bi bi-exclamation-triangle"></i> Gagal merender data: ' + escapeHtml(err.message || err) + '</td></tr>';
+    }
+}
+
+function viewModalDetailPakta(id) {
+    var found = modalPaktaList.find(function(x) { return String(x.id) === String(id); });
+    if (!found) return;
+
+    var modal = document.getElementById('modalDetailPakta');
+    var title = document.getElementById('detailPaktaTitle');
+    var content = document.getElementById('detailPaktaContent');
+
+    title.textContent = 'Pakta Integritas - ' + (found.jenis_pakta === 'panitia' ? 'Panitia Pelaksana' : 'Pengawas Ruang');
+    content.innerHTML =
+        '<div style="margin-bottom: 8px;"><strong>Nama:</strong> ' + escapeHtml(found.nama_lengkap) + '</div>' +
+        '<div style="margin-bottom: 8px;"><strong>NIP:</strong> ' + escapeHtml(found.nip || '-') + '</div>' +
+        '<div style="margin-bottom: 8px;"><strong>Jabatan:</strong> ' + escapeHtml(found.jabatan || '-') + '</div>' +
+        '<div style="margin-bottom: 8px;"><strong>Tanggal:</strong> ' + escapeHtml(found.tanggal_pernyataan || '-') + '</div>' +
+        '<div style="margin-bottom: 8px;"><strong>Tahun Ajaran:</strong> ' + escapeHtml(found.tahun_ajaran || '-') + ' (' + escapeHtml(found.semester || '-') + ')</div>' +
+        (found.ttd_digital ? '<div style="margin-top: 12px; text-align: center;"><strong>Tanda Tangan Digital:</strong><br><img src="' + found.ttd_digital + '" style="max-height: 90px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px; background: #fff; margin-top: 4px;"></div>' : '') +
+        (found.drive_file_url ? '<div style="margin-top: 14px; text-align: center;"><a href="' + found.drive_file_url + '" target="_blank" class="btn btn-primary btn-sm"><i class="bi bi-google-drive"></i> Buka File PDF di Google Drive</a></div>' : '');
+
+    modal.style.display = 'flex';
+}
+
+function closeModalDetailPakta() {
+    var modal = document.getElementById('modalDetailPakta');
+    if (modal) modal.style.display = 'none';
+}
+window.closeDetailPakta = closeModalDetailPakta;
+
+function exportModalPaktaExcel() {
+    if (!modalPaktaList || modalPaktaList.length === 0) {
+        showGlobalToast('Tidak ada data arsip pakta integritas untuk diekspor.', 'warning');
+        return;
+    }
+    var filename = 'Rekap_Arsip_Pakta_Integritas_' + new Date().toISOString().split('T')[0] + '.xlsx';
+    var headers = ['No', 'Tanggal', 'Peran', 'Nama Lengkap', 'NIP', 'Jabatan', 'Tahun Ajaran', 'Semester', 'Link PDF Google Drive', 'Waktu Dibuat'];
+    var rows = [];
+    modalPaktaList.forEach(function(p, idx) {
+        rows.push([
+            idx + 1,
+            p.tanggal_pernyataan || '',
+            (p.jenis_pakta === 'panitia' ? 'Panitia Pelaksana' : 'Pengawas Ruang'),
+            p.nama_lengkap || '',
+            p.nip || '-',
+            p.jabatan || '',
+            p.tahun_ajaran || '',
+            p.semester || '',
+            p.drive_file_url || '',
+            p.created_at || ''
+        ]);
+    });
+    downloadExcelXLS(filename, headers, rows);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengaturan Sekolah, Logo & Kop - SMK NEGERI FYJ CHANNEL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+    <style>
+        .setting-method-tab {
+            display: inline-flex;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 8px;
+            gap: 4px;
+            margin-bottom: 12px;
+            width: 100%;
+        }
+        .setting-method-btn {
+            flex: 1;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .setting-method-btn.active {
+            background: #ffffff;
+            color: var(--primary);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .sync-info-box {
+            background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%);
+            border: 1px solid #bae6fd;
+            border-left: 4px solid #0284c7;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .upload-drive-box {
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 14px;
+            text-align: center;
+            transition: border-color 0.2s;
+        }
+        .upload-drive-box:hover {
+            border-color: var(--primary);
+        }
+    </style>
+</head>
+<body data-page="pengaturan">
+<div id="appHeaderMount"></div>
+
+<div class="admin-sidebar-layout">
+    <div id="appSidebarMount"></div>
+    <main class="admin-main">
+        <div style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-heading); margin: 0;">
+                    <i class="bi bi-sliders2-vertical"></i> Pengaturan Sekolah, Logo, Kop & Tahun Ajaran
+                </h1>
+                <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">
+                    Konfigurasi Banner Kop Surat A4, Logo Sekolah, Master Tahun Ajaran, dan Sinkronisasi Google Spreadsheet
+                </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-warning btn-sm" onclick="forceReseedAllDataMaster()" style="background: #f59e0b; border-color: #f59e0b; color: #fff;" title="Inisialisasi & Tulis Ulang Semua Data Master (Kelas, Siswa, Guru, Mapel, Template, Users) ke Spreadsheet">
+                    <i class="bi bi-database-fill-gear"></i> Sinkronkan Semua Data Master ke Sheets
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="isiDefaultOtomatisPengaturan()" style="background: #0284c7; border-color: #0284c7;" title="Tulis & Terapkan Data Resmi Default ke Sheet Pengaturan">
+                    <i class="bi bi-magic"></i> Terapkan Nilai Default Resmi
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="openDatabaseSpreadsheet()">
+                    <i class="bi bi-file-earmark-spreadsheet"></i> Buka Sheet Pengaturan
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="loadInitialSettings(true)">
+                    <i class="bi bi-arrow-clockwise"></i> Segarkan Data
+                </button>
+            </div>
+        </div>
+
+        <!-- NOTIFIKASI SINKRONISASI DATABASE SPREADSHEET -->
+        <div class="sync-info-box">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <i class="bi bi-arrow-left-right" style="font-size: 1.5rem; color: #0284c7;"></i>
+                <div>
+                    <strong style="color: #0369a1; font-size: 0.9rem;">Tersinkronisasi Penuh dengan Sheet <code>Pengaturan</code> di Google Spreadsheet</strong>
+                    <div style="font-size: 0.78rem; color: #334155; margin-top: 2px;">
+                        Data di form ini ditarik langsung dari sheet <code>Pengaturan</code>. Saat disimpan atau mengunggah berkas, baris-baris pada spreadsheet akan otomatis diperbarui secara runtut sesuai urutan menu ini.
+                    </div>
+                </div>
+            </div>
+            <span class="badge" style="background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">
+                <i class="bi bi-check2-circle"></i> Sinkronisasi 2-Arah Aktif
+            </span>
+        </div>
+
+        <form id="formPengaturanSekolah" onsubmit="handleSaveSettings(event)">
+            <input type="hidden" id="setting_logo_base64" value="">
+            <input type="hidden" id="setting_kop_base64" value="">
+
+            <!-- SECTION 1: KOP SURAT RESMI A4 & LOGO SEKOLAH -->
+            <div class="card" style="margin-bottom: 1.5rem; border-top: 4px solid var(--primary);">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                    <span class="card-title"><i class="bi bi-image"></i> 1. Kop Surat Dokumen Resmi A4 & Logo Sekolah</span>
+                    <span class="badge" style="background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">Full Banner A4 & School Logo</span>
+                </div>
+                <div class="card-body">
+                    <!-- Pilihan Mode Kop -->
+                    <div style="margin-bottom: 1.25rem; padding: 12px 16px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;">
+                        <label class="form-label" style="font-weight: 700; margin-bottom: 6px;">Mode Kop Dokumen (Cetak A4 & Pratinjau):</label>
+                        <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem;">
+                                <input type="radio" name="kop_mode" value="image" id="mode_image"  onchange="toggleKopMode()">
+                                <span><strong>Mode Banner Lengkap</strong> (Rekomendasi Utama: Banner Resmi A4 berisi Logo Pemprov, Teks Dinas, & Lambang Sekolah)</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem;">
+                                <input type="radio" name="kop_mode" value="text" id="mode_text"  onchange="toggleKopMode()">
+                                <span><strong>Mode Susunan Teks & Logo Terpisah</strong> (Logo di kiri + susunan teks instansi)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid-2" style="gap: 1.5rem;">
+                        <!-- SUB-CARD: KOP HEADER BANNER -->
+                        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: #ffffff;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <label class="form-label" style="font-weight: 700; margin: 0;">
+                                    <i class="bi bi-card-image"></i> Banner Kop Surat (<code>kop_header</code>)
+                                </label>
+                                <span class="badge" style="background: #ecfdf5; color: #047857; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px;">Banner A4</span>
+                            </div>
+                            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;">
+                                Banner horizontal resmi yang dicetak pada bagian paling atas Daftar Hadir dan Berita Acara A4.
+                            </p>
+
+                            <!-- Tab Pilihan Cara Update Kop -->
+                            <div class="setting-method-tab">
+                                <button type="button" class="setting-method-btn active" id="tabKopMethodUrl" onclick="switchKopMethod('url')">
+                                    <i class="bi bi-link-45deg"></i> Cara 1: Tautan / Link URL
+                                </button>
+                                <button type="button" class="setting-method-btn" id="tabKopMethodDrive" onclick="switchKopMethod('drive')">
+                                    <i class="bi bi-cloud-arrow-up"></i> Cara 2: Upload ke Drive Arsip
+                                </button>
+                            </div>
+
+                            <!-- Pilihan Cara 1: Tautan URL -->
+                            <div id="boxKopMethodUrl" style="margin-bottom: 12px;">
+                                <label class="form-label" for="inputKopUrl" style="font-size: 0.8rem; font-weight: 600;">
+                                    Tautan URL Banner Kop:
+                                </label>
+                                <div style="display: flex; gap: 6px;">
+                                    <input type="text" id="inputKopUrl" class="form-control" style="font-size: 0.85rem;" placeholder="https://drive.google.com/... atau URL gambar..." value="https://drive.google.com/thumbnail?id=1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-&sz=w1600" oninput="handleKopUrlInput(this.value)">
+                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="handleKopUrlInput(document.getElementById('inputKopUrl').value)" style="white-space: nowrap;">
+                                        Terapkan
+                                    </button>
+                                </div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
+                                    Tautan Google Drive (<code>drive.google.com/file/d/...</code>) akan otomatis dikonversi ke gambar langsung.
+                                </div>
+                            </div>
+
+                            <!-- Pilihan Cara 2: Upload File ke Drive Arsip -->
+                            <div id="boxKopMethodDrive" class="upload-drive-box" style="margin-bottom: 12px; display: none;">
+                                <div style="font-size: 0.8rem; color: var(--slate-700); margin-bottom: 8px;">
+                                    <i class="bi bi-google"></i> Unggah berkas gambar banner. File akan otomatis tersimpan di <strong>Folder Google Drive Arsip</strong> dan menggantikan link kop di sheet <code>Pengaturan</code>.
+                                </div>
+                                <input type="file" id="fileKopDrive" accept="image/png,image/jpeg,image/webp" onchange="uploadAssetToDriveDirect('kop', this)" style="display: none;">
+                                <div style="display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnUploadKop" onclick="document.getElementById('fileKopDrive').click()">
+                                        <i class="bi bi-cloud-arrow-up"></i> Pilih & Unggah ke Google Drive
+                                    </button>
+                                    <span id="statusUploadKop" style="font-size: 0.78rem;"></span>
+                                </div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 6px;">
+                                    Format: PNG, JPG, WebP (Rasio horizontal memanjang, maks 8MB).
+                                </div>
+                            </div>
+
+                            <!-- Pratinjau Banner Kop -->
+                            <div style="background: #f8fafc; padding: 10px; border-radius: 6px; border: 1px dashed #cbd5e1; text-align: center; margin-bottom: 10px; min-height: 100px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                                <img id="previewKopSetting" referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id=1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-&sz=w1600" alt="Pratinjau Banner Kop" style="max-width: 100%; max-height: 110px; object-fit: contain;">
+                                <span id="placeholderKopSetting" style="font-size: 0.85rem; color: var(--text-muted); display: none;">
+                                    <i class="bi bi-image" style="font-size: 1.5rem; display: block; margin-bottom: 4px;"></i> Belum ada banner kop yang disetel
+                                </span>
+                            </div>
+
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="resetKop()">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Reset Banner Kop
+                                </button>
+                                <span id="linkDriveKopBox" style="font-size: 0.75rem;"></span>
+                            </div>
+                        </div>
+
+                        <!-- SUB-CARD: LOGO SEKOLAH -->
+                        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: #ffffff;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <label class="form-label" style="font-weight: 700; margin: 0;">
+                                    <i class="bi bi-shield-check"></i> Logo Sekolah (<code>school_logo</code>)
+                                </label>
+                                <span class="badge" style="background: #eff6ff; color: #1d4ed8; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px;">Logo 1:1</span>
+                            </div>
+                            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;">
+                                Logo resmi sekolah (tampil pada bilah atas/navbar, halaman publik/login, dan kop mode teks).
+                            </p>
+
+                            <!-- Tab Pilihan Cara Update Logo -->
+                            <div class="setting-method-tab">
+                                <button type="button" class="setting-method-btn active" id="tabLogoMethodUrl" onclick="switchLogoMethod('url')">
+                                    <i class="bi bi-link-45deg"></i> Cara 1: Tautan / Link URL
+                                </button>
+                                <button type="button" class="setting-method-btn" id="tabLogoMethodDrive" onclick="switchLogoMethod('drive')">
+                                    <i class="bi bi-cloud-arrow-up"></i> Cara 2: Upload ke Drive Arsip
+                                </button>
+                            </div>
+
+                            <!-- Pilihan Cara 1: Tautan URL -->
+                            <div id="boxLogoMethodUrl" style="margin-bottom: 12px;">
+                                <label class="form-label" for="inputLogoUrl" style="font-size: 0.8rem; font-weight: 600;">
+                                    Tautan URL Logo Sekolah:
+                                </label>
+                                <div style="display: flex; gap: 6px;">
+                                    <input type="text" id="inputLogoUrl" class="form-control" style="font-size: 0.85rem;" placeholder="https://drive.google.com/... atau URL gambar..." value="https://drive.google.com/thumbnail?id=1GUfUommgYjV-cnhU0tTB8kRJy8iXagkI&sz=w1600" oninput="handleLogoUrlInput(this.value)">
+                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="handleLogoUrlInput(document.getElementById('inputLogoUrl').value)" style="white-space: nowrap;">
+                                        Terapkan
+                                    </button>
+                                </div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
+                                    Mendukung tautan Google Drive, web thumbnail, atau gambar PNG/JPG online.
+                                </div>
+                            </div>
+
+                            <!-- Pilihan Cara 2: Upload File ke Drive Arsip -->
+                            <div id="boxLogoMethodDrive" class="upload-drive-box" style="margin-bottom: 12px; display: none;">
+                                <div style="font-size: 0.8rem; color: var(--slate-700); margin-bottom: 8px;">
+                                    <i class="bi bi-google"></i> Unggah berkas logo sekolah. File akan otomatis tersimpan di <strong>Folder Google Drive Arsip</strong> dan menggantikan link logo di sheet <code>Pengaturan</code>.
+                                </div>
+                                <input type="file" id="fileLogoDrive" accept="image/png,image/jpeg,image/webp" onchange="uploadAssetToDriveDirect('logo', this)" style="display: none;">
+                                <div style="display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnUploadLogo" onclick="document.getElementById('fileLogoDrive').click()">
+                                        <i class="bi bi-cloud-arrow-up"></i> Pilih & Unggah ke Google Drive
+                                    </button>
+                                    <span id="statusUploadLogo" style="font-size: 0.78rem;"></span>
+                                </div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 6px;">
+                                    Disarankan gambar rasio persegi 1:1 format PNG transparan atau JPG (maks 8MB).
+                                </div>
+                            </div>
+
+                            <!-- Pratinjau Logo -->
+                            <div style="display: flex; gap: 14px; align-items: center; margin-bottom: 10px; background: #f8fafc; padding: 10px; border-radius: 6px; border: 1px dashed #cbd5e1;">
+                                <div style="width: 80px; height: 80px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: center; background: #ffffff; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); flex-shrink: 0;">
+                                    <img id="previewLogoSetting" referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id=1GUfUommgYjV-cnhU0tTB8kRJy8iXagkI&sz=w1600" alt="Logo Sekolah" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                    <span id="placeholderLogoSetting" style="font-size: 1.5rem; color: #94a3b8; display: none;"><i class="bi bi-building"></i></span>
+                                </div>
+                                <div>
+                                    <button type="button" class="btn btn-secondary btn-sm" onclick="resetLogo()">
+                                        <i class="bi bi-arrow-counterclockwise"></i> Reset Logo
+                                    </button>
+                                    <div id="linkDriveLogoBox" style="font-size: 0.75rem; margin-top: 6px;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TEKS KOP CADANGAN (COLLAPSIBLE / OPTIONAL) -->
+                    <div id="sectionTextKop" style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px dashed var(--border);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 0.5rem;">
+                            <label class="form-label" style="font-weight: 700; margin: 0;">
+                                <i class="bi bi-fonts"></i> Susunan Redaksi Teks Kop (Digunakan pada Mode Teks)
+                            </label>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="isiDefaultTeksKop()">
+                                <i class="bi bi-arrow-clockwise"></i> Isi Teks Default
+                            </button>
+                        </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="set_kop_1">Kop Baris 1 (Pemerintah)</label>
+                                <input type="text" id="set_kop_1" class="form-control" value="PEMERINTAH PROVINSI FYJ">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="set_kop_2">Kop Baris 2 (Dinas Pendidikan)</label>
+                                <input type="text" id="set_kop_2" class="form-control" value="DINAS PENDIDIKAN KEPEMUDAAN DAN OLAHRAGA">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="set_kop_3">Kop Baris 3 (Nama Sekolah)</label>
+                                <input type="text" id="set_kop_3" class="form-control" value="SMK NEGERI FYJ CHANNEL">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="set_kop_telepon">Telepon / Email</label>
+                                <input type="text" id="set_kop_telepon" class="form-control" value="Telp. (0300) 2002 | Email: smkn@yahoo.com">
+                            </div>
+                            <div class="form-group" style="grid-column: 1 / -1;">
+                                <label class="form-label" for="set_kop_website">Website</label>
+                                <input type="text" id="set_kop_website" class="form-control" value="Website: smkn.sch.id">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: IDENTITAS SEKOLAH & MANAJEMEN TAHUN AJARAN -->
+            <div class="grid-2" style="margin-bottom: 1.5rem;">
+                <!-- Identitas Sekolah & Link Drive -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title"><i class="bi bi-building"></i> 2. Identitas Sekolah & Penyimpanan Google Drive</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label class="form-label" for="set_nama_sekolah">Nama Sekolah Resmi <span class="required">*</span></label>
+                            <input type="text" id="set_nama_sekolah" class="form-control" value="SMK NEGERI FYJ CHANNEL" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="set_alamat_sekolah">Alamat Lengkap</label>
+                            <input type="text" id="set_alamat_sekolah" class="form-control" value="Jl. Merpati No. 1">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="set_drive_url">Tautan Folder Google Drive Arsip</label>
+                            <div style="display: flex; gap: 6px;">
+                                <input type="url" id="set_drive_url" class="form-control" placeholder="https://drive.google.com/drive/folders/19fGt2rXhNLL_N-vCLUXC_CmSiwi7UzGR" value="https://drive.google.com/drive/folders/1eKqF0XxdMAK9_57jTkkkQ_t-553NsRLf">
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="openDriveFolderDirect()" title="Buka folder Drive ini" style="white-space: nowrap;">
+                                    <i class="bi bi-box-arrow-up-right"></i> Buka
+                                </button>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; flex-wrap: wrap; gap: 6px;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                    Folder ini menjadi wadah penyimpanan berkas kop, logo, dan arsip dokumen ujian.
+                                </div>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="ensureDriveFolderAuto()" style="font-size: 0.75rem;">
+                                    <i class="bi bi-folder-check"></i> Siapkan / Cek Folder Otomatis
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manajemen Tahun Ajaran -->
+                <div class="card">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span class="card-title"><i class="bi bi-calendar-check"></i> 3. Master Tahun Ajaran & Semester</span>
+                        <span class="badge" id="badgeTotalTahunAjaran" style="background: #e0e7ff; color: #4338ca; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem;">2 Terdaftar</span>
+                    </div>
+                    <div class="card-body">
+                        <!-- Pilihan Aktif Saat Ini -->
+                        <div class="grid-2" style="margin-bottom: 1rem;">
+                            <div class="form-group">
+                                <label class="form-label" for="set_tahun_aktif">Tahun Ajaran Aktif <span class="required">*</span></label>
+                                <select id="set_tahun_aktif" class="form-select" onchange="syncActiveYearSelection()">
+                                    <!-- Populated dynamically -->
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="set_semester_aktif">Semester Aktif <span class="required">*</span></label>
+                                <select id="set_semester_aktif" class="form-select">
+                                    <option value="Ganjil" selected>Ganjil</option>
+                                    <option value="Genap">Genap</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Form Tambah Tahun Ajaran Baru -->
+                        <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 1rem;">
+                            <label class="form-label" style="font-weight: 700; font-size: 0.85rem; margin-bottom: 6px;">
+                                <i class="bi bi-plus-circle"></i> Tambah Tahun Ajaran Baru
+                            </label>
+                            <div style="display: flex; gap: 8px;">
+                                <input type="text" id="inputTahunAjaranBaru" class="form-control" placeholder="Contoh: 2027/2028" style="font-size: 0.875rem;" onkeypress="if(event.key==='Enter'){event.preventDefault();tambahTahunAjaran();}">
+                                <button type="button" class="btn btn-primary" onclick="tambahTahunAjaran()" style="white-space: nowrap; font-size: 0.875rem;">
+                                    <i class="bi bi-plus-lg"></i> Tambah
+                                </button>
+                            </div>
+                            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
+                                Format standar: 4 digit tahun awal, garis miring, 4 digit tahun akhir (misal: <code>2027/2028</code>).
+                            </div>
+                        </div>
+
+                        <!-- Daftar Tabel Tahun Ajaran -->
+                        <div>
+                            <div style="font-size: 0.8rem; font-weight: 700; color: var(--slate-700); margin-bottom: 6px;">
+                                Daftar Tahun Ajaran Tersimpan:
+                            </div>
+                            <div style="max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px;">
+                                <table class="table" style="margin: 0; font-size: 0.85rem; width: 100%;">
+                                    <thead style="background: #f1f5f9; position: sticky; top: 0;">
+                                        <tr>
+                                            <th style="padding: 6px 10px; width: 35px; text-align: center;">No</th>
+                                            <th style="padding: 6px 10px;">Tahun Ajaran</th>
+                                            <th style="padding: 6px 10px; width: 85px; text-align: center;">Status</th>
+                                            <th style="padding: 6px 10px; width: 120px; text-align: center;">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tableBodyTahunAjaran">
+                                        <!-- Rendered dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 4: PENANDATANGAN DOKUMEN & FORMAT CETAK -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span class="card-title"><i class="bi bi-pen"></i> 4. Penandatangan Dokumen Resmi & Format Cetak</span>
+                    <span class="badge" style="background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">Format Cetak A4</span>
+                </div>
+                <div class="card-body">
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="set_kepala_sekolah">Nama Kepala Sekolah <span class="required">*</span></label>
+                            <input type="text" id="set_kepala_sekolah" class="form-control" value="Drs. I Ketut Suardana, M.Pd." placeholder="Contoh: Drs. I Ketut Suardana, M.Pd.">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="set_nip_kepala_sekolah">NIP Kepala Sekolah</label>
+                            <input type="text" id="set_nip_kepala_sekolah" class="form-control" value="19680315 199412 1 002" placeholder="Contoh: 19680315 199412 1 002">
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="set_tempat_cetak">Kota / Tempat Cetak Dokumen</label>
+                            <input type="text" id="set_tempat_cetak" class="form-control" value="Denpasar" placeholder="Contoh: Denpasar">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="set_format_tanggal_cetak">Format Tanggal Cetak Dokumen</label>
+                            <input type="text" id="set_format_tanggal_cetak" class="form-control" value="d MMMM yyyy" placeholder="Contoh: d MMMM yyyy">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 5: BASIS DATA GOOGLE SPREADSHEET & LINK DEPLOY -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <span class="card-title"><i class="bi bi-file-earmark-spreadsheet"></i> 5. Database Relasional Google Spreadsheet & Link Deploy</span>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="loadDatabaseInfo(true)"><i class="bi bi-arrow-clockwise"></i> Segarkan Info</button>
+                </div>
+                <div class="card-body">
+                    <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+                        Aplikasi ini terhubung langsung ke Google Spreadsheet sebagai media penyimpanan basis data relasional. Seluruh perubahan pada menu pengaturan dan data master disinkronkan langsung secara runtut.
+                    </p>
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; margin-bottom: 1.25rem; font-size: 0.85rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                            <span><strong>Target Database:</strong> <span id="dbSpreadsheetName">Google Sheets</span></span>
+                            <span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;"><i class="bi bi-check-circle"></i> Terhubung & Aktif</span>
+                        </div>
+                        <div style="margin-top: 6px; font-size: 0.78rem; color: var(--text-muted); word-break: break-all;">
+                            <strong>Spreadsheet ID Aktif:</strong> <code id="dbSpreadsheetIdLabel">1bLVQn2TkwWjfDiFdZGocHjQfgB2YoUJ7Rd9fdYVG8WY</code>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label class="form-label" for="set_web_app_url">Link Deploy Web App (<code>web_app_url</code>)</label>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <input type="url" id="set_web_app_url" class="form-control" style="flex: 1; min-width: 240px;" placeholder="https://script.google.com/macros/s/.../exec (wajib berakhiran /exec)" value="" oninput="updateWebAppUrlDevWarning()">
+                            <button type="button" class="btn btn-secondary" onclick="detectCurrentDeployUrl()" title="Ambil URL Deploy aktif dari Google Apps Script"><i class="bi bi-magic"></i> Deteksi URL Deploy</button>
+                        </div>
+                        <div id="webAppUrlDevWarning" class="alert alert-warning" style="display: none; margin-top: 6px; margin-bottom: 4px; font-size: 0.78rem;">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            <span>Perhatian: URL deploy terdeteksi <code>/dev</code> atau belum disetel ke link <code>/exec</code>. Akun Google lain tidak bisa mengakses halaman <code>/dev</code>. Salin link <strong>URL Aplikasi Web (<code>.../exec</code>)</strong> dari editor Apps Script (<em>Terapkan &gt; Kelola Penerapan</em>), tempel ke kolom di atas, lalu klik <strong>Perbarui Seluruh Pengaturan Sistem</strong>.</span>
+                        </div>
+                        <div class="form-text">Tersimpan di sheet <code>Pengaturan</code>. Wajib memakai URL berakhiran <code>/exec</code> agar navigasi ke Dashboard &amp; menu lain bisa diakses oleh seluruh akun. Klik tombol <strong>Perbarui Seluruh Pengaturan Sistem</strong> di bawah setelah mengubah.</div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1.25rem; padding-top: 0.75rem; border-top: 1px dashed #e2e8f0;">
+                        <label class="form-label" for="set_custom_spreadsheet_url">Ganti Target Database Google Spreadsheet (URL / ID)</label>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <input type="text" id="set_custom_spreadsheet_url" class="form-control" style="flex: 1; min-width: 240px;" placeholder="Tempelkan link Google Sheets atau Spreadsheet ID baru..." value="https://docs.google.com/spreadsheets/d/1bLVQn2TkwWjfDiFdZGocHjQfgB2YoUJ7Rd9fdYVG8WY/edit">
+                            <button type="button" class="btn btn-primary" onclick="switchDatabaseSpreadsheet()"><i class="bi bi-link-45deg"></i> Hubungkan & Ganti Database</button>
+                            <button type="button" class="btn btn-secondary" onclick="resetDatabaseSpreadsheet()" title="Kembalikan ke Spreadsheet default kode"><i class="bi bi-arrow-counterclockwise"></i> Default</button>
+                        </div>
+                        <div class="form-text">Memungkinkan pindah database Spreadsheet sewaktu-waktu tanpa mengedit kode <code>Code.gs</code>. Pastikan akun Google Anda memiliki izin <strong>Edit</strong> pada Spreadsheet target.</div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-success" id="btnOpenSpreadsheet" onclick="openDatabaseSpreadsheet()">
+                            <i class="bi bi-box-arrow-up-right"></i> Buka Google Sheets (Sheet Pengaturan)
+                        </button>
+                        <button type="button" class="btn btn-danger" onclick="confirmResetDatabase()">
+                            <i class="bi bi-exclamation-triangle"></i> Inisialisasi Ulang Database & Seed Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TOMBOL SIMPAN UTAMA -->
+            <div style="background: #ffffff; padding: 16px 20px; border-radius: 10px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div style="font-size: 0.85rem; color: var(--text-muted);">
+                    <i class="bi bi-info-circle"></i> Pastikan tautan dan konfigurasi sudah benar sebelum menekan tombol perbarui.
+                </div>
+                <button type="submit" id="btnSaveSettings" class="btn btn-primary" style="padding: 0.65rem 1.85rem; font-weight: 700;">
+                    <i class="bi bi-check-circle"></i> Perbarui Seluruh Pengaturan Sistem
+                </button>
+            </div>
+        </form>
+    </main>
+</div>
+
+<div id="appModalsMount"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+
+<script type="text/template" id="settingsDataTahunAjaran">
+["2026/2027","2027/2028"]
+</script>
+
+<script>
+var _daftarTahunAjaran = [];
+try {
+    var rawTahunEl = document.getElementById('settingsDataTahunAjaran');
+    if (rawTahunEl && rawTahunEl.textContent.trim()) {
+        var rawStr = rawTahunEl.textContent.trim();
+        // Decode HTML entities safely if present
+        if (rawStr.indexOf('&quot;') !== -1 || rawStr.indexOf('&amp;') !== -1) {
+            var txt = document.createElement('textarea');
+            txt.innerHTML = rawStr;
+            rawStr = txt.value;
+        }
+        var parsedTh = JSON.parse(rawStr);
+        if (typeof parsedTh === 'string') parsedTh = JSON.parse(parsedTh);
+        if (Array.isArray(parsedTh) && parsedTh.length > 0) _daftarTahunAjaran = parsedTh;
+    }
+} catch (e) {
+    console.warn('Gagal memuat daftar tahun ajaran dari database:', e);
+}
+if (_daftarTahunAjaran.length === 0) {
+    _daftarTahunAjaran = ['2026/2027', '2027/2028'];
+}
+var _tahunAktif = '2026/2027';
+var _dbUrl = 'https://docs.google.com/spreadsheets/d/1bLVQn2TkwWjfDiFdZGocHjQfgB2YoUJ7Rd9fdYVG8WY/edit';
+
+function updatePreviewDisplays() {
+    var kopVal = document.getElementById('inputKopUrl') ? document.getElementById('inputKopUrl').value.trim() : '';
+    var previewKop = document.getElementById('previewKopSetting');
+    var placeholderKop = document.getElementById('placeholderKopSetting');
+    if (previewKop && placeholderKop) {
+        if (kopVal) {
+            previewKop.src = kopVal;
+            previewKop.style.display = 'block';
+            placeholderKop.style.display = 'none';
+        } else {
+            previewKop.style.display = 'none';
+            placeholderKop.style.display = 'block';
+        }
+    }
+
+    var logoVal = document.getElementById('inputLogoUrl') ? document.getElementById('inputLogoUrl').value.trim() : '';
+    var previewLogo = document.getElementById('previewLogoSetting');
+    var placeholderLogo = document.getElementById('placeholderLogoSetting');
+    if (previewLogo && placeholderLogo) {
+        if (logoVal) {
+            previewLogo.src = logoVal;
+            previewLogo.style.display = 'block';
+            placeholderLogo.style.display = 'none';
+        } else {
+            previewLogo.style.display = 'none';
+            placeholderLogo.style.display = 'block';
+        }
+    }
+}
+
+function initPengaturanPage() {
+    renderTahunAjaran();
+    updatePreviewDisplays();
+    updateDriveLinkBadges();
+    // Form fields are pre-rendered server-side for sub-second page loads.
+    // loadInitialSettings() and loadDatabaseInfo() are available on-demand via the refresh buttons.
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPengaturanPage);
+} else {
+    initPengaturanPage();
+}
+
+function extractDriveIdClient(url) {
+    if (!url) return null;
+    url = url.trim();
+    if (url.indexOf('/folders/') !== -1) return null;
+    var m1 = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (m1 && m1[1]) return m1[1];
+    var m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (m2 && m2[1] && (url.indexOf('drive.google.com') !== -1 || url.indexOf('docs.google.com') !== -1)) return m2[1];
+    return null;
+}
+
+function updateDriveLinkBadges() {
+    var kopVal = document.getElementById('inputKopUrl') ? document.getElementById('inputKopUrl').value.trim() : '';
+    var kopId = extractDriveIdClient(kopVal);
+    var linkKopBox = document.getElementById('linkDriveKopBox');
+    if (kopId && linkKopBox) {
+        linkKopBox.innerHTML = '<a href="https://drive.google.com/file/d/' + kopId + '/view" target="_blank" class="text-primary fw-bold text-decoration-none"><i class="bi bi-google"></i> Buka File di Drive</a>';
+    } else if (linkKopBox) {
+        linkKopBox.innerHTML = '';
+    }
+
+    var logoVal = document.getElementById('inputLogoUrl') ? document.getElementById('inputLogoUrl').value.trim() : '';
+    var logoId = extractDriveIdClient(logoVal);
+    var linkLogoBox = document.getElementById('linkDriveLogoBox');
+    if (logoId && linkLogoBox) {
+        linkLogoBox.innerHTML = '<a href="https://drive.google.com/file/d/' + logoId + '/view" target="_blank" class="text-primary fw-bold text-decoration-none"><i class="bi bi-google"></i> Buka File di Drive</a>';
+    } else if (linkLogoBox) {
+        linkLogoBox.innerHTML = '';
+    }
+}
+
+function formatDriveImageUrlClient(url) {
+    if (!url) return '';
+    url = url.trim();
+    if (url.indexOf('thumbnail?id=') !== -1 || url.indexOf('data:image/') === 0) return url;
+    var m1 = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (m1 && m1[1]) return 'https://drive.google.com/thumbnail?id=' + m1[1] + '&sz=w1600';
+    var m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (m2 && m2[1] && (url.indexOf('drive.google.com') !== -1 || url.indexOf('docs.google.com') !== -1)) {
+        return 'https://drive.google.com/thumbnail?id=' + m2[1] + '&sz=w1600';
+    }
+    return url;
+}
+
+function switchKopMethod(method) {
+    var btnUrl = document.getElementById('tabKopMethodUrl');
+    var btnDrive = document.getElementById('tabKopMethodDrive');
+    var boxUrl = document.getElementById('boxKopMethodUrl');
+    var boxDrive = document.getElementById('boxKopMethodDrive');
+    if (method === 'drive') {
+        btnDrive.classList.add('active');
+        btnUrl.classList.remove('active');
+        boxDrive.style.display = 'block';
+        boxUrl.style.display = 'none';
+    } else {
+        btnUrl.classList.add('active');
+        btnDrive.classList.remove('active');
+        boxUrl.style.display = 'block';
+        boxDrive.style.display = 'none';
+    }
+}
+
+function switchLogoMethod(method) {
+    var btnUrl = document.getElementById('tabLogoMethodUrl');
+    var btnDrive = document.getElementById('tabLogoMethodDrive');
+    var boxUrl = document.getElementById('boxLogoMethodUrl');
+    var boxDrive = document.getElementById('boxLogoMethodDrive');
+    if (method === 'drive') {
+        btnDrive.classList.add('active');
+        btnUrl.classList.remove('active');
+        boxDrive.style.display = 'block';
+        boxUrl.style.display = 'none';
+    } else {
+        btnUrl.classList.add('active');
+        btnDrive.classList.remove('active');
+        boxUrl.style.display = 'block';
+        boxDrive.style.display = 'none';
+    }
+}
+
+function handleKopUrlInput(url) {
+    url = (url || '').trim();
+    var formatted = formatDriveImageUrlClient(url);
+    if (formatted !== url && formatted) {
+        document.getElementById('inputKopUrl').value = formatted;
+        url = formatted;
+    }
+    document.getElementById('setting_kop_base64').value = url;
+    var preview = document.getElementById('previewKopSetting');
+    var placeholder = document.getElementById('placeholderKopSetting');
+    if (url) {
+        preview.src = url;
+        preview.style.display = 'block';
+        placeholder.style.display = 'none';
+    } else {
+        preview.src = '';
+        preview.style.display = 'none';
+        placeholder.style.display = 'block';
+    }
+    updateDriveLinkBadges();
+}
+
+function handleLogoUrlInput(url) {
+    url = (url || '').trim();
+    var formatted = formatDriveImageUrlClient(url);
+    if (formatted !== url && formatted) {
+        document.getElementById('inputLogoUrl').value = formatted;
+        url = formatted;
+    }
+    document.getElementById('setting_logo_base64').value = url;
+    var preview = document.getElementById('previewLogoSetting');
+    var placeholder = document.getElementById('placeholderLogoSetting');
+    if (url) {
+        preview.src = url;
+        preview.style.display = 'block';
+        placeholder.style.display = 'none';
+        var navLogo = document.getElementById('headerLogoImg');
+        if (navLogo) navLogo.src = url;
+    } else {
+        preview.src = '';
+        preview.style.display = 'none';
+        placeholder.style.display = 'block';
+    }
+    updateDriveLinkBadges();
+}
+
+function uploadAssetToDriveDirect(type, inputElement) {
+    if (!inputElement.files || inputElement.files.length === 0) return;
+    var file = inputElement.files[0];
+    if (file.size > 8 * 1024 * 1024) {
+        showGlobalNotificationDialog('Peringatan', 'Ukuran file terlalu besar (maksimal 8MB).', 'warning');
+        inputElement.value = '';
+        return;
+    }
+
+    var statusEl = document.getElementById(type === 'logo' ? 'statusUploadLogo' : 'statusUploadKop');
+    var btnEl = document.getElementById(type === 'logo' ? 'btnUploadLogo' : 'btnUploadKop');
+    if (statusEl) statusEl.innerHTML = '<span class="text-primary"><i class="bi bi-arrow-repeat spin"></i> Mengunggah ke Google Drive...</span>';
+    if (btnEl) btnEl.disabled = true;
+
+    function processAndUpload(base64Payload, mimeType) {
+        google.script.run
+            .withSuccessHandler(function(res) {
+                if (btnEl) btnEl.disabled = false;
+                if (res && res.success) {
+                    if (statusEl) {
+                        statusEl.innerHTML = '<span class="text-success"><i class="bi bi-check-circle-fill"></i> Tersimpan di Drive! <a href="' + res.driveViewUrl + '" target="_blank" class="ms-1 fw-bold text-decoration-none">Buka <i class="bi bi-box-arrow-up-right"></i></a></span>';
+                    }
+                    if (type === 'logo') {
+                        document.getElementById('inputLogoUrl').value = res.url;
+                        document.getElementById('setting_logo_base64').value = res.url;
+                        var previewLogo = document.getElementById('previewLogoSetting');
+                        previewLogo.src = res.url;
+                        previewLogo.style.display = 'block';
+                        document.getElementById('placeholderLogoSetting').style.display = 'none';
+                        var navLogo = document.getElementById('headerLogoImg');
+                        if (navLogo) navLogo.src = res.url;
+                        document.getElementById('linkDriveLogoBox').innerHTML = '<a href="' + res.driveViewUrl + '" target="_blank" class="text-primary fw-bold text-decoration-none"><i class="bi bi-google"></i> Buka File di Drive</a>';
+                    } else {
+                        document.getElementById('inputKopUrl').value = res.url;
+                        document.getElementById('setting_kop_base64').value = res.url;
+                        var previewKop = document.getElementById('previewKopSetting');
+                        previewKop.src = res.url;
+                        previewKop.style.display = 'block';
+                        document.getElementById('placeholderKopSetting').style.display = 'none';
+                        document.getElementById('linkDriveKopBox').innerHTML = '<a href="' + res.driveViewUrl + '" target="_blank" class="text-primary fw-bold text-decoration-none"><i class="bi bi-google"></i> Buka File di Drive</a>';
+                    }
+                    if (res.folderUrl && !document.getElementById('set_drive_url').value) {
+                        document.getElementById('set_drive_url').value = res.folderUrl;
+                    }
+                    updateDriveLinkBadges();
+                    if (window.showGlobalToast) {
+                        window.showGlobalToast('Berkas ' + (type === 'logo' ? 'Logo' : 'Banner Kop') + ' berhasil disimpan di Drive & database (menggantikan berkas lama)!', 'success');
+                    }
+                } else {
+                    if (statusEl) statusEl.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle"></i> Gagal unggah</span>';
+                    showGlobalNotificationDialog('Gagal', res.message || 'Terjadi kesalahan.', 'danger');
+                }
+                inputElement.value = '';
+            })
+            .withFailureHandler(function(err) {
+                if (btnEl) btnEl.disabled = false;
+                if (statusEl) statusEl.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle"></i> Gagal unggah</span>';
+                showGlobalNotificationDialog('Gagal Upload', err.message, 'danger');
+                inputElement.value = '';
+            })
+            .apiUploadAssetToDrive(type, base64Payload, file.name, mimeType || file.type);
+    }
+
+    if (file.size > 2 * 1024 * 1024 && typeof window.compressPhoto === 'function') {
+        var maxDim = (type === 'kop') ? 1800 : 800;
+        window.compressPhoto(file, function(compressedBase64) {
+            processAndUpload(compressedBase64, file.type);
+        }, maxDim);
+    } else {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            processAndUpload(e.target.result, file.type);
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+function loadInitialSettings(showToast) {
+    if (showToast) showLoading(true);
+    google.script.run
+        .withSuccessHandler(function(res) {
+            if (showToast) showLoading(false);
+            var s = (res && res.settings) ? res.settings : (res || {});
+
+            document.getElementById('set_nama_sekolah').value = s.nama_sekolah || s.school_name || '';
+            document.getElementById('set_alamat_sekolah').value = s.alamat_sekolah || '';
+            document.getElementById('set_semester_aktif').value = s.semester_aktif || s.default_semester || 'Ganjil';
+            document.getElementById('set_drive_url').value = s.google_drive_folder_url || s.drive_folder_url || '';
+            if (document.getElementById('set_web_app_url')) {
+                var savedWebUrl = String(s.web_app_url || s.app_url || '').trim();
+                document.getElementById('set_web_app_url').value = /\/dev$/i.test(savedWebUrl) ? '' : savedWebUrl;
+                updateWebAppUrlDevWarning(savedWebUrl);
+            }
+            document.getElementById('set_kop_1').value = s.kop_baris_1 || '';
+            document.getElementById('set_kop_2').value = s.kop_baris_2 || '';
+            document.getElementById('set_kop_3').value = s.kop_baris_3 || '';
+            document.getElementById('set_kop_telepon').value = s.kop_telepon || '';
+            document.getElementById('set_kop_website').value = s.kop_website || '';
+
+            // Penandatangan & Format Cetak
+            if (document.getElementById('set_kepala_sekolah')) {
+                document.getElementById('set_kepala_sekolah').value = s.kepala_sekolah || 'Drs. I Ketut Suardana, M.Pd.';
+            }
+            if (document.getElementById('set_nip_kepala_sekolah')) {
+                document.getElementById('set_nip_kepala_sekolah').value = s.nip_kepala_sekolah || '19680315 199412 1 002';
+            }
+            if (document.getElementById('set_tempat_cetak')) {
+                document.getElementById('set_tempat_cetak').value = s.tempat_cetak || 'Denpasar';
+            }
+            if (document.getElementById('set_format_tanggal_cetak')) {
+                document.getElementById('set_format_tanggal_cetak').value = s.format_tanggal_cetak || 'd MMMM yyyy';
+            }
+
+            // Mode Kop
+            var mode = s.kop_mode || 'image';
+            if (mode === 'text') {
+                document.getElementById('mode_text').checked = true;
+            } else {
+                document.getElementById('mode_image').checked = true;
+            }
+            toggleKopMode();
+
+            // Banner Kop (kop_header)
+            var kopImg = s.kop_header || s.kop_image_path || '';
+            kopImg = formatDriveImageUrlClient(kopImg);
+            document.getElementById('inputKopUrl').value = kopImg;
+            document.getElementById('setting_kop_base64').value = kopImg;
+
+            var previewKop = document.getElementById('previewKopSetting');
+            var placeholderKop = document.getElementById('placeholderKopSetting');
+            if (kopImg) {
+                previewKop.src = kopImg;
+                previewKop.style.display = 'block';
+                placeholderKop.style.display = 'none';
+            } else {
+                previewKop.src = '';
+                previewKop.style.display = 'none';
+                placeholderKop.style.display = 'block';
+            }
+
+            // School Logo (school_logo)
+            var logoImg = s.school_logo || s.logo_path || '';
+            logoImg = formatDriveImageUrlClient(logoImg);
+            document.getElementById('inputLogoUrl').value = logoImg;
+            document.getElementById('setting_logo_base64').value = logoImg;
+
+            var previewLogo = document.getElementById('previewLogoSetting');
+            var placeholderLogo = document.getElementById('placeholderLogoSetting');
+            if (logoImg) {
+                previewLogo.src = logoImg;
+                previewLogo.style.display = 'block';
+                placeholderLogo.style.display = 'none';
+                var navLogo = document.getElementById('headerLogoImg');
+                if (navLogo) navLogo.src = logoImg;
+            } else {
+                previewLogo.src = '';
+                previewLogo.style.display = 'none';
+                placeholderLogo.style.display = 'block';
+            }
+
+            // Tahun Ajaran
+            var arrYears = s.daftar_tahun_ajaran;
+            if (typeof arrYears === 'string') {
+                try { arrYears = JSON.parse(arrYears); } catch(e) {}
+            }
+            if (Array.isArray(arrYears)) {
+                _daftarTahunAjaran = arrYears.slice();
+            }
+            _tahunAktif = s.tahun_ajaran_aktif || s.academic_year || '2026/2027';
+            if (_daftarTahunAjaran.indexOf(_tahunAktif) === -1) {
+                _daftarTahunAjaran.push(_tahunAktif);
+            }
+            renderTahunAjaran();
+
+            if (showToast) {
+                showGlobalNotificationDialog('Segarkan', 'Pengaturan berhasil dimuat ulang langsung dari sheet Pengaturan Google Sheets!', 'info');
+            }
+        })
+        .withFailureHandler(function(err) {
+            if (showToast) showLoading(false);
+            showGlobalNotificationDialog('Gagal', err.message, 'danger');
+        })
+        .apiGetFreshSettings();
+}
+
+function toggleKopMode() {
+    var isImage = document.getElementById('mode_image').checked;
+    var sectionText = document.getElementById('sectionTextKop');
+    if (sectionText) {
+        sectionText.style.opacity = isImage ? '0.7' : '1';
+    }
+}
+
+function resetKop() {
+    document.getElementById('previewKopSetting').src = '';
+    document.getElementById('previewKopSetting').style.display = 'none';
+    document.getElementById('placeholderKopSetting').style.display = 'block';
+    document.getElementById('setting_kop_base64').value = '';
+    document.getElementById('inputKopUrl').value = '';
+    document.getElementById('linkDriveKopBox').innerHTML = '';
+}
+
+function resetLogo() {
+    document.getElementById('previewLogoSetting').src = '';
+    document.getElementById('previewLogoSetting').style.display = 'none';
+    document.getElementById('placeholderLogoSetting').style.display = 'block';
+    document.getElementById('setting_logo_base64').value = '';
+    document.getElementById('inputLogoUrl').value = '';
+    document.getElementById('linkDriveLogoBox').innerHTML = '';
+}
+
+function isiDefaultTeksKop() {
+    document.getElementById('set_kop_1').value = 'PEMERINTAH PROVINSI FYJ';
+    document.getElementById('set_kop_2').value = 'DINAS PENDIDIKAN KEPEMUDAAN DAN OLAHRAGA';
+    document.getElementById('set_kop_3').value = document.getElementById('set_nama_sekolah').value || 'SMK NEGERI FYJ CHANNEL';
+    document.getElementById('set_kop_telepon').value = 'Telp. (0300) 2002 | Email: smkn@yahoo.com';
+    document.getElementById('set_kop_website').value = 'Website: smkn.sch.id';
+}
+
+function renderTahunAjaran() {
+    var select = document.getElementById('set_tahun_aktif');
+    select.innerHTML = '';
+    _daftarTahunAjaran.forEach(function(th) {
+        var opt = document.createElement('option');
+        opt.value = th;
+        opt.textContent = th;
+        if (th === _tahunAktif) opt.selected = true;
+        select.appendChild(opt);
+    });
+
+    document.getElementById('badgeTotalTahunAjaran').textContent = _daftarTahunAjaran.length + ' Terdaftar';
+
+    var tbody = document.getElementById('tableBodyTahunAjaran');
+    tbody.innerHTML = '';
+
+    if (_daftarTahunAjaran.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 12px;">Belum ada tahun ajaran terdaftar.</td></tr>';
+        return;
+    }
+
+    _daftarTahunAjaran.forEach(function(th, idx) {
+        var isAktif = (th === _tahunAktif);
+        var tr = document.createElement('tr');
+        if (isAktif) tr.style.background = '#f0fdf4';
+
+        var tdNo = document.createElement('td');
+        tdNo.style.textAlign = 'center';
+        tdNo.style.padding = '6px 10px';
+        tdNo.textContent = idx + 1;
+
+        var tdTahun = document.createElement('td');
+        tdTahun.style.padding = '6px 10px';
+        tdTahun.style.fontWeight = isAktif ? '700' : '500';
+        tdTahun.textContent = th;
+
+        var tdStatus = document.createElement('td');
+        tdStatus.style.textAlign = 'center';
+        tdStatus.style.padding = '6px 10px';
+        if (isAktif) {
+            tdStatus.innerHTML = '<span class="badge" style="background: #dcfce7; color: #166534; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px;">Aktif</span>';
+        } else {
+            tdStatus.innerHTML = '<span class="badge" style="background: #f1f5f9; color: #64748b; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px;">Tidak</span>';
+        }
+
+        var tdAksi = document.createElement('td');
+        tdAksi.style.textAlign = 'center';
+        tdAksi.style.padding = '6px 10px';
+
+        if (isAktif) {
+            tdAksi.innerHTML = '<span style="font-size: 0.75rem; color: #166534;"><i class="bi bi-check2-circle"></i> Terpilih</span>';
+        } else {
+            var btnAktif = document.createElement('button');
+            btnAktif.type = 'button';
+            btnAktif.className = 'btn btn-outline-primary btn-sm';
+            btnAktif.style.padding = '2px 8px';
+            btnAktif.style.fontSize = '0.72rem';
+            btnAktif.style.marginRight = '4px';
+            btnAktif.innerHTML = '<i class="bi bi-star"></i> Aktifkan';
+            btnAktif.onclick = function() { jadikanTahunAktif(th); };
+
+            var btnHapus = document.createElement('button');
+            btnHapus.type = 'button';
+            btnHapus.className = 'btn btn-danger-soft btn-sm';
+            btnHapus.style.padding = '2px 6px';
+            btnHapus.style.fontSize = '0.72rem';
+            btnHapus.innerHTML = '<i class="bi bi-trash"></i>';
+            btnHapus.title = 'Hapus Tahun Ajaran';
+            btnHapus.onclick = function() { hapusTahunAjaran(th); };
+
+            tdAksi.appendChild(btnAktif);
+            tdAksi.appendChild(btnHapus);
+        }
+
+        tr.appendChild(tdNo);
+        tr.appendChild(tdTahun);
+        tr.appendChild(tdStatus);
+        tr.appendChild(tdAksi);
+        tbody.appendChild(tr);
+    });
+}
+
+function syncActiveYearSelection() {
+    _tahunAktif = document.getElementById('set_tahun_aktif').value;
+    renderTahunAjaran();
+}
+
+function tambahTahunAjaran() {
+    var input = document.getElementById('inputTahunAjaranBaru');
+    var val = input.value.trim();
+    if (!val) {
+        showGlobalNotificationDialog('Peringatan', 'Silakan ketik nama tahun ajaran (contoh: 2027/2028).', 'warning');
+        input.focus();
+        return;
+    }
+    if (!/^\d{4}\/\d{4}$/.test(val) && !/^\d{4}-\d{4}$/.test(val)) {
+        showGlobalConfirmDialog(
+            'Konfirmasi Format',
+            'Format "' + val + '" tidak sesuai format umum (YYYY/YYYY seperti 2027/2028). Tetap tambahkan?',
+            function() {
+                prosesTambahTahun(val);
+            }
+        );
+        return;
+    }
+    prosesTambahTahun(val);
+}
+
+function prosesTambahTahun(val) {
+    if (_daftarTahunAjaran.indexOf(val) !== -1) {
+        showGlobalNotificationDialog('Info', 'Tahun ajaran ' + val + ' sudah ada dalam daftar.', 'info');
+        return;
+    }
+    _daftarTahunAjaran.push(val);
+    _daftarTahunAjaran.sort();
+    document.getElementById('inputTahunAjaranBaru').value = '';
+    renderTahunAjaran();
+    showGlobalNotificationDialog('Berhasil', 'Tahun ajaran ' + val + ' berhasil ditambahkan ke daftar! Klik "Perbarui Seluruh Pengaturan" untuk menyimpan permanen.', 'success');
+}
+
+function jadikanTahunAktif(th) {
+    _tahunAktif = th;
+    renderTahunAjaran();
+}
+
+function hapusTahunAjaran(th) {
+    if (th === _tahunAktif) {
+        showGlobalNotificationDialog('Peringatan', 'Tahun ajaran ' + th + ' sedang aktif dan tidak dapat dihapus.', 'warning');
+        return;
+    }
+    showGlobalConfirmDialog(
+        'Hapus Tahun Ajaran?',
+        'Apakah Anda yakin ingin menghapus tahun ajaran ' + th + ' dari daftar?',
+        function() {
+            _daftarTahunAjaran = _daftarTahunAjaran.filter(function(item) { return item !== th; });
+            renderTahunAjaran();
+        }
+    );
+}
+
+function openDriveFolderDirect() {
+    var url = document.getElementById('set_drive_url').value.trim();
+    if (url) {
+        window.open(url, '_blank');
+    } else {
+        ensureDriveFolderAuto();
+    }
+}
+
+function ensureDriveFolderAuto() {
+    showLoading(true);
+    google.script.run
+        .withSuccessHandler(function(res) {
+            showLoading(false);
+            if (res && res.success) {
+                document.getElementById('set_drive_url').value = res.url;
+                showGlobalNotificationDialog('Folder Siap', 'Folder Google Drive Arsip aktif: "' + res.name + '"', 'success');
+            } else {
+                showGlobalNotificationDialog('Gagal', res.message || 'Tidak dapat membuat folder Drive.', 'danger');
+            }
+        })
+        .withFailureHandler(function(err) {
+            showLoading(false);
+            showGlobalNotificationDialog('Gagal', err.message, 'danger');
+        })
+        .apiEnsureDriveFolder();
+}
+
+function handleSaveSettings(e) {
+    e.preventDefault();
+    var btn = document.getElementById('btnSaveSettings');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Menyimpan ke Spreadsheet...';
+
+    var kopMode = document.getElementById('mode_image').checked ? 'image' : 'text';
+    var kopHeader = document.getElementById('inputKopUrl').value.trim() || document.getElementById('setting_kop_base64').value;
+    var schoolLogo = document.getElementById('inputLogoUrl').value.trim() || document.getElementById('setting_logo_base64').value;
+
+    var payload = {
+        nama_sekolah: document.getElementById('set_nama_sekolah').value.trim(),
+        alamat_sekolah: document.getElementById('set_alamat_sekolah').value.trim(),
+        kop_mode: kopMode,
+        kop_header: kopHeader,
+        school_logo: schoolLogo,
+        daftar_tahun_ajaran: _daftarTahunAjaran,
+        tahun_ajaran_aktif: document.getElementById('set_tahun_aktif').value,
+        semester_aktif: document.getElementById('set_semester_aktif').value,
+        google_drive_folder_url: document.getElementById('set_drive_url').value.trim(),
+        web_app_url: document.getElementById('set_web_app_url') ? document.getElementById('set_web_app_url').value.trim() : '',
+        kop_baris_1: document.getElementById('set_kop_1').value.trim(),
+        kop_baris_2: document.getElementById('set_kop_2').value.trim(),
+        kop_baris_3: document.getElementById('set_kop_3').value.trim(),
+        kop_telepon: document.getElementById('set_kop_telepon').value.trim(),
+        kop_website: document.getElementById('set_kop_website').value.trim(),
+        kepala_sekolah: document.getElementById('set_kepala_sekolah') ? document.getElementById('set_kepala_sekolah').value.trim() : '',
+        nip_kepala_sekolah: document.getElementById('set_nip_kepala_sekolah') ? document.getElementById('set_nip_kepala_sekolah').value.trim() : '',
+        tempat_cetak: document.getElementById('set_tempat_cetak') ? document.getElementById('set_tempat_cetak').value.trim() : '',
+        format_tanggal_cetak: document.getElementById('set_format_tanggal_cetak') ? document.getElementById('set_format_tanggal_cetak').value.trim() : ''
+    };
+
+    google.script.run
+        .withSuccessHandler(function(res) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> Perbarui Seluruh Pengaturan Sistem';
+            if (res && res.success === false) {
+                showGlobalNotificationDialog('Peringatan', res.message || 'Gagal menyimpan pengaturan.', 'warning');
+                return;
+            }
+            showGlobalNotificationDialog('Berhasil', 'Pengaturan sekolah, logo, kop surat, dan konfigurasi sistem berhasil disimpan ke sheet Pengaturan Google Spreadsheet!', 'success', function() {
+                safeReload('pengaturan');
+            });
+            if (schoolLogo) {
+                var navLogo = document.getElementById('headerLogoImg');
+                if (navLogo) navLogo.src = schoolLogo;
+            }
+        })
+        .withFailureHandler(function(err) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> Perbarui Seluruh Pengaturan Sistem';
+            showGlobalNotificationDialog('Gagal', err.message, 'danger');
+        })
+        .apiSavePengaturan(payload);
+}
+
+function loadDatabaseInfo(showToast) {
+    if (showToast) showGlobalToast('Menyegarkan informasi database...', 'info');
+    google.script.run
+        .withSuccessHandler(function(res) {
+            if (res && res.success) {
+                _dbUrl = res.url || res.spreadsheetUrl || _dbUrl;
+                var nameEl = document.getElementById('dbSpreadsheetName');
+                if (nameEl) nameEl.textContent = res.name || 'Database Google Sheets';
+                var idEl = document.getElementById('dbSpreadsheetIdLabel');
+                if (idEl) idEl.textContent = res.id || '-';
+                var inputSsEl = document.getElementById('set_custom_spreadsheet_url');
+                if (inputSsEl && res.spreadsheetUrl) inputSsEl.value = res.spreadsheetUrl;
+                var inputDeployEl = document.getElementById('set_web_app_url');
+                if (inputDeployEl && !inputDeployEl.value && res.webAppUrl && !/\/dev$/i.test(String(res.webAppUrl).trim())) {
+                    inputDeployEl.value = res.webAppUrl;
+                }
+                updateWebAppUrlDevWarning(res.webAppUrl || '');
+                if (showToast) showGlobalToast('Info database diperbarui: ' + (res.name || ''), 'success');
+            } else if (showToast) {
+                showGlobalToast('Gagal memuat info database: ' + (res && res.message ? res.message : ''), 'danger');
+            }
+        })
+        .withFailureHandler(function(err) {
+            if (showToast) showGlobalToast('Error memuat info database: ' + (err && err.message ? err.message : err), 'danger');
+        })
+        .apiGetDatabaseInfo();
+}
+
+function updateWebAppUrlDevWarning(optSavedVal) {
+    var warnEl = document.getElementById('webAppUrlDevWarning');
+    var inputEl = document.getElementById('set_web_app_url');
+    if (!warnEl) return;
+    var val = inputEl ? inputEl.value.trim() : '';
+    var saved = String(optSavedVal || '').trim();
+    var runtimeUrl = (typeof getAppUrl === 'function') ? getAppUrl() : (window.APP_URL || '');
+    var isDevProblem = /\/dev$/i.test(val) || /\/dev$/i.test(saved) || (!val && /\/dev$/i.test(runtimeUrl));
+    warnEl.style.display = isDevProblem ? 'flex' : 'none';
+}
+
+function detectCurrentDeployUrl() {
+    var input = document.getElementById('set_web_app_url');
+    var clientDetected = (typeof getAppUrl === 'function') ? (getAppUrl() || '') : '';
+    if (clientDetected && /\/exec$/i.test(clientDetected)) {
+        if (input) input.value = clientDetected;
+        updateWebAppUrlDevWarning();
+        showGlobalToast('URL Deploy /exec aktif terdeteksi! Klik "Perbarui Seluruh Pengaturan Sistem" untuk menyimpannya.', 'success');
+        return;
+    }
+
+    showGlobalToast('Mendeteksi URL Deploy Web App aktif...', 'info');
+    google.script.run
+        .withSuccessHandler(function(res) {
+            var detected = (res && res.url) ? String(res.url).trim() : '';
+            if (detected && /\/exec$/i.test(detected) && input) {
+                input.value = detected;
+                updateWebAppUrlDevWarning();
+                showGlobalToast('URL Deploy /exec terdeteksi! Klik "Perbarui Seluruh Pengaturan Sistem" untuk menyimpannya ke database.', 'success');
+            } else {
+                updateWebAppUrlDevWarning(detected);
+                showGlobalToast((res && res.message) ? res.message : 'URL Deploy /exec belum terdeteksi otomatis. Salin & tempel link /exec secara manual.', 'warning');
+            }
+        })
+        .withFailureHandler(function(err) {
+            showGlobalToast('Gagal mendeteksi URL: ' + (err && err.message ? err.message : err), 'danger');
+        })
+        .apiGetCurrentServiceUrl();
+}
+
+function switchDatabaseSpreadsheet() {
+    var input = document.getElementById('set_custom_spreadsheet_url');
+    var val = input ? input.value.trim() : '';
+    if (!val) {
+        showGlobalToast('Masukkan URL atau ID Google Spreadsheet target terlebih dahulu.', 'warning');
+        return;
+    }
+    showGlobalConfirmDialog(
+        'Ganti Target Database Spreadsheet?',
+        'Aplikasi akan beralih membaca dan menulis seluruh data ke Google Spreadsheet baru yang Anda masukkan. Pastikan Spreadsheet target valid dan dapat diakses. Lanjutkan?',
+        function() {
+            showLoading(true);
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    showLoading(false);
+                    if (res && res.success) {
+                        showGlobalNotificationDialog('Database Berhasil Diganti', res.message || ('Terhubung ke: ' + res.name), 'success', function() {
+                            safeReload('pengaturan');
+                        });
+                    } else {
+                        showGlobalNotificationDialog('Gagal Menghubungkan Database', (res && res.message) || 'Tidak dapat membuka Spreadsheet target.', 'danger');
+                    }
+                })
+                .withFailureHandler(function(err) {
+                    showLoading(false);
+                    showGlobalNotificationDialog('Gagal Menghubungkan Database', (err && err.message) || err, 'danger');
+                })
+                .apiSwitchDatabaseSpreadsheet(val);
+        },
+        'Ya, Hubungkan Database'
+    );
+}
+
+function resetDatabaseSpreadsheet() {
+    showGlobalConfirmDialog(
+        'Kembalikan ke Database Default?',
+        'Target database akan dikembalikan ke Google Spreadsheet default bawaan aplikasi. Lanjutkan?',
+        function() {
+            showLoading(true);
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    showLoading(false);
+                    if (res && res.success) {
+                        showGlobalNotificationDialog('Berhasil', res.message || 'Database dikembalikan ke Spreadsheet default.', 'success', function() {
+                            safeReload('pengaturan');
+                        });
+                    } else {
+                        showGlobalNotificationDialog('Gagal', (res && res.message) || 'Terjadi kesalahan.', 'danger');
+                    }
+                })
+                .withFailureHandler(function(err) {
+                    showLoading(false);
+                    showGlobalNotificationDialog('Gagal', (err && err.message) || err, 'danger');
+                })
+                .apiResetDatabaseSpreadsheet();
+        }
+    );
+}
+
+function openDatabaseSpreadsheet() {
+    if (_dbUrl && _dbUrl.length > 10) {
+        window.open(_dbUrl, '_blank');
+        return;
+    }
+    showGlobalToast('Menghubungkan ke Google Sheets database...', 'info');
+    google.script.run
+        .withSuccessHandler(function(res) {
+            if (res && res.url) {
+                _dbUrl = res.url;
+                window.open(res.url, '_blank');
+            } else {
+                showGlobalToast('Tidak dapat menemukan URL Spreadsheet: ' + (res && res.message ? res.message : ''), 'danger');
+            }
+        })
+        .withFailureHandler(function(err) {
+            showGlobalToast('Gagal membuka spreadsheet: ' + (err && err.message ? err.message : err), 'danger');
+        })
+        .apiGetDatabaseInfo();
+}
+
+function isiDefaultOtomatisPengaturan() {
+    showGlobalConfirmDialog(
+        'Terapkan Nilai Default Resmi?',
+        'Tindakan ini akan mengisi sheet Pengaturan di Google Spreadsheet dengan data resmi SMK NEGERI FYJ CHANNEL (Logo, Kop Surat Dokumen A4, Folder Google Drive Arsip, dan Periode Ujian). Lanjutkan?',
+        function() {
+            showLoading(true);
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    showLoading(false);
+                    if (res && res.success) {
+                        showGlobalNotificationDialog('Berhasil', res.message || 'Sheet Pengaturan berhasil diisi nilai default resmi!', 'success', function() {
+                            safeReload('pengaturan');
+                        });
+                    } else {
+                        showGlobalNotificationDialog('Gagal', (res && res.message) || 'Gagal mengisi data default.', 'danger');
+                    }
+                })
+                .withFailureHandler(function(err) {
+                    showLoading(false);
+                    showGlobalNotificationDialog('Gagal', err.message, 'danger');
+                })
+                .apiResetDefaultPengaturan();
+        }
+    );
+}
+
+function confirmResetDatabase() {
+    showGlobalConfirmDialog(
+        'Inisialisasi Database?',
+        'Tindakan ini akan membuat seluruh 10 lembar sheet dan mengisi data awal yang teratur (kelas, siswa, guru, mapel, template, akun default). Lanjutkan?',
+        function() {
+            showLoading(true);
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    showLoading(false);
+                    if (res && res.success) {
+                        showGlobalNotificationDialog('Berhasil', 'Database berhasil diinisialisasi ulang!', 'success', function() {
+                            safeReload('pengaturan');
+                        });
+                    } else {
+                        showGlobalNotificationDialog('Gagal', res.message || 'Terjadi kesalahan.', 'danger');
+                    }
+                })
+                .withFailureHandler(function(err) {
+                    showLoading(false);
+                    showGlobalNotificationDialog('Gagal', err.message, 'danger');
+                })
+                .apiSetupDatabase();
+        }
+    );
+}
+
+function forceReseedAllDataMaster() {
+    showGlobalConfirmDialog(
+        'Sinkronkan Seluruh Data Master ke Database',
+        'Tindakan ini akan menginisialisasi dan menyinkronkan seluruh data master resmi (11 Kelas, 258 Siswa, 10 Dewan Guru & Pengawas, 18 Mata Pelajaran, Template Ujian, Pengaturan, Akun Pengguna) langsung ke Google Spreadsheet. Lanjutkan?',
+        function() {
+            showLoading(true);
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    showLoading(false);
+                    if (res && res.success) {
+                        showGlobalNotificationDialog('Berhasil Sinkronisasi', res.message || 'Seluruh data master berhasil ditulis ke spreadsheet!', 'success', function() {
+                            safeReload('pengaturan');
+                        });
+                    } else {
+                        showGlobalNotificationDialog('Info', (res && res.message) || 'Selesai disinkronkan.', 'info');
+                    }
+                })
+                .withFailureHandler(function(err) {
+                    showLoading(false);
+                    showGlobalNotificationDialog('Gagal Sinkronisasi', (err && err.message) || err, 'danger');
+                })
+                .apiForceReseedAllMasterData();
+        },
+        'Ya, Sinkronkan Sekarang'
+    );
+}
+</script>
+</body>
+</html>

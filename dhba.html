@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Hadir & Berita Acara (DHBA) - SMK NEGERI FYJ CHANNEL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+    
+    <style>
+        .dhba-doc-switcher {
+            display: inline-flex;
+            background: #e2e8f0;
+            padding: 3px;
+            border-radius: 8px;
+            gap: 3px;
+        }
+        .dhba-doc-btn {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s ease;
+        }
+        .dhba-doc-btn.active {
+            background: var(--primary, #4657D9);
+            color: #ffffff;
+            box-shadow: 0 2px 5px rgba(70, 87, 217, 0.25);
+        }
+        .dhba-preview-block {
+            display: none;
+            width: 100%;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+        .dhba-preview-block.is-active {
+            display: flex;
+        }
+        .time-24h-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 82px;
+        }
+        .card-identitas-dhba {
+            overflow: visible !important;
+        }
+        .card-identitas-dhba .card-header {
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+        }
+        .time-24h-wrap .form-control {
+            padding-right: 26px;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+        }
+        .time-24h-trigger {
+            position: absolute;
+            right: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: #64748b;
+            width: 22px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 4px;
+            padding: 0;
+            font-size: 0.78rem;
+        }
+        .time-24h-trigger:hover {
+            background: #f1f5f9;
+            color: var(--primary);
+        }
+        .time-24h-dropdown {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            min-width: 118px;
+            max-height: 220px;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+            z-index: 99999;
+            padding: 4px;
+        }
+        .time-24h-dropdown.open {
+            display: block;
+        }
+        /* Smart Fit Layout untuk Daftar Hadir (1 lembar <= 38 siswa, 2 lembar > 38 siswa) */
+        #printableA4AreaDH.dh-fit-normal {
+            padding: 10mm 15mm !important;
+        }
+        #printableA4AreaDH.dh-fit-normal .kop-surat-banner { margin-bottom: 8px !important; }
+        #printableA4AreaDH.dh-fit-normal .kop-surat-banner img { max-height: 88px !important; }
+        #printableA4AreaDH.dh-fit-normal .dh-title-block { margin-bottom: 8px !important; }
+        #printableA4AreaDH.dh-fit-normal .dh-meta-table { margin-bottom: 7px !important; font-size: 9.5pt !important; }
+        #printableA4AreaDH.dh-fit-normal .table-preview-a4 { font-size: 9pt !important; margin-bottom: 8px !important; }
+        #printableA4AreaDH.dh-fit-normal .table-preview-a4 th,
+        #printableA4AreaDH.dh-fit-normal .table-preview-a4 td { padding: 2.5px 4px !important; line-height: 1.22 !important; }
+        #printableA4AreaDH.dh-fit-normal .dh-rekap-table { margin-bottom: 8px !important; font-size: 9pt !important; }
+        #printableA4AreaDH.dh-fit-normal .dh-sign-space { height: 48px !important; }
+
+        #printableA4AreaDH.dh-fit-compact {
+            padding: 8mm 14mm !important;
+        }
+        #printableA4AreaDH.dh-fit-compact .kop-surat-banner { margin-bottom: 6px !important; }
+        #printableA4AreaDH.dh-fit-compact .kop-surat-banner img { max-height: 70px !important; }
+        #printableA4AreaDH.dh-fit-compact .kop-surat { padding-bottom: 4px !important; margin-bottom: 6px !important; }
+        #printableA4AreaDH.dh-fit-compact .kop-logo img { max-width: 56px !important; max-height: 56px !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-title-block { margin-bottom: 5px !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-title-block h2 { font-size: 11.5pt !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-title-block h3,
+        #printableA4AreaDH.dh-fit-compact .dh-title-block div { font-size: 9.5pt !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-meta-table { margin-bottom: 5px !important; font-size: 8.5pt !important; }
+        #printableA4AreaDH.dh-fit-compact .table-preview-a4 { font-size: 8pt !important; margin-bottom: 6px !important; }
+        #printableA4AreaDH.dh-fit-compact .table-preview-a4 th,
+        #printableA4AreaDH.dh-fit-compact .table-preview-a4 td { padding: 1.5px 4px !important; line-height: 1.15 !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-rekap-table { margin-bottom: 6px !important; font-size: 8pt !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-rekap-table td { padding: 2px 4px !important; }
+        #printableA4AreaDH.dh-fit-compact .rekap-ttd-wrapper { margin-top: 5px !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-sign-space { height: 40px !important; }
+        #printableA4AreaDH.dh-fit-compact #prevDHPengawasContainer { margin-top: 5px !important; font-size: 9pt !important; }
+
+        #printableA4AreaDH.dh-fit-multipage {
+            padding: 12mm 16mm !important;
+        }
+        .time-24h-option {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 5px 10px;
+            border: none;
+            background: transparent;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #334155;
+            border-radius: 5px;
+            cursor: pointer;
+            font-variant-numeric: tabular-nums;
+        }
+        .time-24h-option:hover,
+        .time-24h-option.selected {
+            background: #eef2ff;
+            color: var(--primary);
+        }
+        .photo-upload-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .photo-slot {
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            height: 115px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: #f8fafc;
+            overflow: hidden;
+        }
+        .photo-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .photo-slot .btn-remove-photo {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background: rgba(239,68,68,0.88);
+            color: #ffffff;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+        @media print {
+            .dhba-preview-block:not(.is-active) {
+                display: none !important;
+            }
+            .dhba-preview-block.is-active {
+                display: block !important;
+            }
+            #printableA4AreaDH.dh-fit-normal,
+            #printableA4AreaDH.dh-fit-compact {
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+            #printableA4AreaBA1 {
+                padding: 0 !important;
+                page-break-after: always !important;
+                break-after: page !important;
+            }
+            #printableA4AreaBA1 .kop-surat-banner { margin-bottom: 8px !important; }
+            #printableA4AreaBA1 .kop-surat-banner img { max-height: 88px !important; }
+            #printableA4AreaBA1 #prevRedaksiContent {
+                font-size: 10.5pt !important;
+                line-height: 1.42 !important;
+                margin-bottom: 12px !important;
+            }
+            #printableA4AreaBA2 {
+                padding: 0 !important;
+                page-break-before: always !important;
+                break-before: page !important;
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+            #printableA4AreaBA2 .kop-surat-banner { margin-bottom: 8px !important; }
+            #printableA4AreaBA2 .kop-surat-banner img { max-height: 85px !important; }
+            #prevPhotoGridA4 { gap: 10px !important; margin-bottom: 14px !important; }
+            #prevPhotoGridA4 > div { height: 158px !important; }
+            #prevPhotoGridA4 img { max-height: 130px !important; }
+        }
+    </style>
+</head>
+<body data-page="dhba">
+
+<header class="navbar">
+    <div class="navbar-brand">
+        <a href="index.html" target="_top" onclick="navigateTo('index'); return false;" class="brand-link">
+            <img referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id=1GUfUommgYjV-cnhU0tTB8kRJy8iXagkI&sz=w1600" alt="Logo Sekolah" class="navbar-logo">
+            <div class="brand-text">
+                <span class="brand-title">SMK NEGERI FYJ CHANNEL</span>
+                <span class="brand-subtitle">Daftar Hadir & Berita Acara (DHBA)</span>
+            </div>
+        </a>
+    </div>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="index.html" target="_top" onclick="navigateTo('index'); return false;" class="nav-link"><i class="bi bi-house"></i> Beranda</a></li>
+        <li><a href="dhba.html" target="_top" onclick="navigateTo('dhba'); return false;" class="nav-link active"><i class="bi bi-file-earmark-check"></i> DHBA</a></li>
+        <li><a href="pakta-integritas.html" target="_top" onclick="navigateTo('pakta-integritas'); return false;" class="nav-link"><i class="bi bi-shield-check"></i> Pakta Integritas</a></li>
+        <li><a href="arsip.html" target="_top" onclick="navigateTo('arsip'); return false;" class="nav-link"><i class="bi bi-archive"></i> Arsip Dokumen</a></li>
+        <li><a href="admin-dashboard.html" target="_top" onclick="openAdminPortal(); return false;" class="btn btn-secondary btn-sm"><i class="bi bi-shield-lock"></i> Admin</a></li>
+    </ul>
+</header>
+
+<div class="container" style="padding-top: 1rem; padding-bottom: 2.5rem;">
+    <!-- Mobile Tabs Switcher -->
+    <div class="mobile-tabs">
+        <button type="button" class="mobile-tab-btn active" data-tab="form" onclick="switchMobileTab('form')"><i class="bi bi-pencil-square"></i> Formulir Input</button>
+        <button type="button" class="mobile-tab-btn" data-tab="preview" onclick="switchMobileTab('preview')"><i class="bi bi-file-earmark-pdf"></i> Pratinjau Kertas A4</button>
+    </div>
+
+    <div class="split-layout">
+        <!-- PANEL FORMULIR TERPADU (KIRI) -->
+        <div class="panel-form" id="panelForm">
+            <form id="formDHBA" onsubmit="handleSaveDHBA(event)">
+                <input type="hidden" id="edit_absensi_id" value="">
+                <input type="hidden" id="edit_ba_id" value="">
+                <input type="hidden" id="ttd_pengawas_1_data" value="">
+                <input type="hidden" id="ttd_pengawas_2_data" value="">
+
+                <!-- 1. Identitas & Jadwal Ujian -->
+                <div class="card card-identitas-dhba">
+                    <div class="card-header">
+                        <span class="card-title"><i class="bi bi-calendar-event"></i> 1. Identitas & Jadwal Ujian</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label class="form-label" for="selectTemplate">Pilih Template Ujian</label>
+                            <select id="selectTemplate" class="form-select" onchange="applyExamTemplate(this.value)">
+                                <option value="">-- Template Standar --</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="nama_ujian">Nama Ujian <span class="required">*</span></label>
+                            <input type="text" id="nama_ujian" class="form-control" value="Sumatif Akhir Semester (SAS) Ganjil" required oninput="updateLivePreview()">
+                        </div>
+
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="tahun_ajaran">Tahun Ajaran <span class="required">*</span></label>
+                                <input type="text" id="tahun_ajaran" class="form-control" list="list_tahun_ajaran_dhba" value="2026/2027" required oninput="updateLivePreview()">
+                                <datalist id="list_tahun_ajaran_dhba">
+                                    <option value="2026/2027" selected>2026/2027</option><option value="2027/2028">2027/2028</option>
+                                    
+                                </datalist>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="semester">Semester <span class="required">*</span></label>
+                                <select id="semester" class="form-select" required onchange="updateLivePreview()">
+                                    <option value="Ganjil" selected>Ganjil</option>
+                                    <option value="Genap">Genap</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="tanggal_ujian">Tanggal Ujian <span class="required">*</span></label>
+                                <input type="date" id="tanggal_ujian" class="form-control" required onchange="updateLivePreview()">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="mata_pelajaran">Mata Pelajaran <span class="required">*</span></label>
+                                <input type="text" id="mata_pelajaran" class="form-control input-mapel-search" list="datalist_mapel" placeholder="Ketik atau pilih mapel..." autocomplete="off" required oninput="updateLivePreview()">
+                                <datalist id="datalist_mapel"></datalist>
+                            </div>
+                        </div>
+
+                        <div class="grid-3">
+                            <div class="form-group">
+                                <label class="form-label" for="sesi">Sesi</label>
+                                <input type="text" id="sesi" class="form-control" value="1" oninput="updateLivePreview()">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="ruang">Ruang Ujian <span class="required">*</span></label>
+                                <input type="text" id="ruang" class="form-control" value="Lab 1" required oninput="updateLivePreview()">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Waktu Mulai - Selesai</label>
+                                <div style="display: flex; gap: 6px; align-items: center;">
+                                    <div class="time-24h-wrap">
+                                        <input type="text" id="jam_mulai" class="form-control time-24h" value="07:30" maxlength="5" placeholder="07:30" required oninput="updateLivePreview()" onfocus="openTimeDropdown('jam_mulai')">
+                                        <button type="button" class="time-24h-trigger" onclick="toggleTimeDropdown('jam_mulai', event)" title="Pilih waktu 24 jam" aria-label="Pilih jam mulai"><i class="bi bi-chevron-down"></i></button>
+                                        <div class="time-24h-dropdown" id="dd_jam_mulai"></div>
+                                    </div>
+                                    <span style="font-weight: 700; color: var(--text-muted);">-</span>
+                                    <div class="time-24h-wrap">
+                                        <input type="text" id="jam_selesai" class="form-control time-24h" value="09:30" maxlength="5" placeholder="09:30" required oninput="updateLivePreview()" onfocus="openTimeDropdown('jam_selesai')">
+                                        <button type="button" class="time-24h-trigger" onclick="toggleTimeDropdown('jam_selesai', event)" title="Pilih waktu 24 jam" aria-label="Pilih jam selesai"><i class="bi bi-chevron-down"></i></button>
+                                        <div class="time-24h-dropdown" id="dd_jam_selesai"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Peserta & Status Kehadiran (Terhubung ke DH & BA) -->
+                <div class="card">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                        <span class="card-title"><i class="bi bi-people"></i> 2. Peserta & Status Kehadiran</span>
+                        <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                            <button type="button" id="btnToggleTtd" class="btn btn-secondary btn-sm" onclick="toggleTtdColumn()" title="Tampilkan atau sembunyikan kolom tanda tangan peserta">
+                                <i class="bi bi-pen" id="icnToggleTtd"></i> <span id="lblToggleTtd">Tampilkan Kolom TTD</span>
+                            </button>
+                            <button type="button" id="btnSetAllHadir" class="btn btn-secondary btn-sm" onclick="setAllHadir()">
+                                <i class="bi bi-check2-all"></i> Set Semua Hadir
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label class="form-label" for="class_id">Pilih Kelas Ujian <span class="required">*</span></label>
+                            <select id="class_id" class="form-select" required onchange="handleClassChange(this.value)">
+                                <option value="">-- Pilih Kelas Aktif --</option>
+                            </select>
+                        </div>
+
+                        <div id="studentsContainer">
+                            <div style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                                Silakan pilih kelas di atas untuk memuat daftar siswa.
+                            </div>
+                        </div>
+
+                        <!-- Rekap Box Form (Otomatis sinkron ke Berita Acara) -->
+                        <div style="background: var(--slate-50); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.85rem 1rem; margin-top: 1rem;">
+                            <div style="font-weight: 700; font-size: 0.85rem; color: var(--text-heading); margin-bottom: 0.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem;">
+                                <span style="display: flex; align-items: center; gap: 0.4rem;"><i class="bi bi-pie-chart" style="color: var(--primary);"></i> Rekapitulasi Kehadiran (Sinkron ke BA):</span>
+                                <span class="badge" style="background: #dcfce7; color: #15803d; font-size: 0.7rem;">Otomatis ke Berita Acara</span>
+                            </div>
+                            <div style="display: flex; gap: 0.85rem; flex-wrap: wrap; font-size: 0.85rem;">
+                                <span>Hadir: <strong id="rekapHadirForm" style="color: #15803d;">0</strong></span>
+                                <span>Dispensasi: <strong id="rekapDispensasiForm">0</strong></span>
+                                <span>Izin: <strong id="rekapIzinForm">0</strong></span>
+                                <span>Sakit: <strong id="rekapSakitForm">0</strong></span>
+                                <span>Tidak Hadir (Alpa): <strong id="rekapAlphaForm" style="color: var(--danger);">0</strong></span>
+                                <span>Total Tidak Hadir BA: <strong id="rekapTidakHadirTotalForm" style="color: #b45309;">0</strong></span>
+                                <span>Total Seharusnya: <strong id="rekapTotalForm">0</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Keterangan Berita Acara & Dokumentasi Foto -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title"><i class="bi bi-file-earmark-text"></i> 3. Keterangan Berita Acara & Dokumentasi Foto</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="blangko_berita_acara">Blangko Berita Acara (Eks)</label>
+                                <input type="number" id="blangko_berita_acara" class="form-control" value="1" min="1" oninput="updateLivePreview()">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="blangko_daftar_hadir">Blangko Daftar Hadir (Eks)</label>
+                                <input type="number" id="blangko_daftar_hadir" class="form-control" value="1" min="1" oninput="updateLivePreview()">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="catatan_pelaksanaan">Catatan / Kejadian Khusus Selama Ujian</label>
+                            <textarea id="catatan_pelaksanaan" class="form-control" rows="2" placeholder="Pelaksanaan ujian berjalan tertib, aman, dan lancar tanpa kendala teknis." oninput="updateLivePreview()">Pelaksanaan ujian berjalan tertib, aman, dan lancar tanpa kendala teknis.</textarea>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">Dokumentasi Foto Pelaksanaan (Maks 4 Foto, Lampiran Hal 2 BA)</label>
+                            <input type="file" id="fotoInput" accept="image/*" multiple onchange="handlePhotoUpload(this)" style="display: none;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('fotoInput').click()">
+                                <i class="bi bi-cloud-arrow-up"></i> Unggah Foto Dokumentasi
+                            </button>
+                            <div class="photo-upload-grid" id="photoUploadGrid"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Pengawas Ujian & Tanda Tangan (Dipakai Bersama DH & BA) -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title"><i class="bi bi-person-check"></i> 4. Pengawas Ujian & Tanda Tangan</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label class="form-label">Mode Tanda Tangan</label>
+                            <div style="display: flex; gap: 1.25rem; flex-wrap: wrap;">
+                                <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+                                    <input type="radio" name="signature_mode" value="digital" checked onchange="toggleSignatureMode('digital')">
+                                    <span>Tanda Tangan Digital (Canvas)</span>
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+                                    <input type="radio" name="signature_mode" value="manual" onchange="toggleSignatureMode('manual')">
+                                    <span>Tanda Tangan Manual (Cetak Kertas)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="grid-2">
+                            <!-- Pengawas 1 -->
+                            <div>
+                                <div class="form-group">
+                                    <label class="form-label" for="nama_pengawas_1">Nama Pengawas 1 <span class="required">*</span></label>
+                                    <input type="text" id="nama_pengawas_1" class="form-control" list="datalist_guru" placeholder="Ketik nama pengawas..." required oninput="handlePengawasInput(1)">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="nip_pengawas_1">NIP Pengawas 1</label>
+                                    <input type="text" id="nip_pengawas_1" class="form-control" placeholder="NIP Pengawas 1" oninput="updateLivePreview()">
+                                </div>
+                                <div class="canvas-wrapper-box" id="canvasBox1">
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                                        <span style="font-size: 0.75rem; color: var(--text-muted);">Goreskan tanda tangan:</span>
+                                        <button type="button" class="btn btn-secondary btn-sm" onclick="clearSignature(1)" style="padding: 2px 8px; font-size: 0.75rem;">Hapus</button>
+                                    </div>
+                                    <canvas id="canvas_ttd_pengawas_1" style="width: 100%; height: 110px; border: 1px dashed #cbd5e1; border-radius: 6px; background: #ffffff; cursor: crosshair;"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Pengawas 2 -->
+                            <div>
+                                <div class="form-group">
+                                    <label class="form-label" for="nama_pengawas_2">Nama Pengawas 2</label>
+                                    <input type="text" id="nama_pengawas_2" class="form-control" list="datalist_guru" placeholder="Ketik nama pengawas (opsional)..." oninput="handlePengawasInput(2)">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="nip_pengawas_2">NIP Pengawas 2</label>
+                                    <input type="text" id="nip_pengawas_2" class="form-control" placeholder="NIP Pengawas 2" oninput="updateLivePreview()">
+                                </div>
+                                <div class="canvas-wrapper-box" id="canvasBox2" style="display: none;">
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                                        <span style="font-size: 0.75rem; color: var(--text-muted);">Goreskan tanda tangan:</span>
+                                        <button type="button" class="btn btn-secondary btn-sm" onclick="clearSignature(2)" style="padding: 2px 8px; font-size: 0.75rem;">Hapus</button>
+                                    </div>
+                                    <canvas id="canvas_ttd_pengawas_2" style="width: 100%; height: 110px; border: 1px dashed #cbd5e1; border-radius: 6px; background: #ffffff; cursor: crosshair;"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <datalist id="datalist_guru"></datalist>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi -->
+                <div class="form-actions" style="display: flex; gap: 0.65rem; flex-wrap: wrap; margin-top: 1rem;">
+                    <button type="submit" id="btnSaveDHBA" class="btn btn-primary" style="flex: 1; min-width: 190px;">
+                        <i class="bi bi-cloud-arrow-up"></i> Simpan DH &amp; BA ke Database
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="printActiveDoc()">
+                        <i class="bi bi-printer"></i> Cetak / PDF
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="exportAbsensiExcel()">
+                        <i class="bi bi-file-earmark-excel"></i> Ekspor Excel DH
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="copyRedaksiText()">
+                        <i class="bi bi-clipboard"></i> Salin Teks BA
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- PANEL PRATINJAU KERTAS A4 (KANAN) -->
+        <div class="panel-preview" id="panelPreview">
+            <div class="a4-wrapper">
+                <!-- Toolbar Inline + Tombol Switcher Daftar Hadir / Berita Acara -->
+                <div class="preview-toolbar-inline no-print" style="width: 100%; max-width: 210mm; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+                    <div class="dhba-doc-switcher" role="tablist" aria-label="Pilih Dokumen Pratinjau">
+                        <button type="button" id="btnSwitchPrevDH" class="dhba-doc-btn active" onclick="switchPreviewDoc('dh')">
+                            <i class="bi bi-clipboard-check"></i> Daftar Hadir
+                        </button>
+                        <button type="button" id="btnSwitchPrevBA" class="dhba-doc-btn" onclick="switchPreviewDoc('ba')">
+                            <i class="bi bi-file-earmark-text"></i> Berita Acara
+                        </button>
+                    </div>
+                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-primary btn-sm btn-a4-fullscreen" onclick="toggleA4Fullscreen('panelPreview', this)" title="Tampilkan Full Layar Sesuai Mobile">
+                            <i class="bi bi-arrows-fullscreen"></i> Full Layar
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm btn-a4-fit" onclick="toggleA4FitWidth('panelPreview', this)" title="Sesuaikan lebar halaman ke layar">
+                            <i class="bi bi-aspect-ratio"></i> Pas Layar
+                        </button>
+                        <button type="button" id="btnToggleTtdPreview" class="btn btn-secondary btn-sm" onclick="toggleTtdColumn()" title="Tampilkan atau sembunyikan kolom tanda tangan peserta">
+                            <i class="bi bi-pen" id="icnToggleTtdPreview"></i> <span id="lblToggleTtdPreview">Kolom TTD</span>
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="printActiveDoc()" title="Cetak Dokumen Aktif">
+                            <i class="bi bi-printer"></i> Cetak
+                        </button>
+                    </div>
+                </div>
+
+                <!-- BLOK PRATINJAU 1: DAFTAR HADIR (1 HALAMAN A4) -->
+                <div id="dhbaPreviewDH" class="dhba-preview-block is-active">
+                    <div class="a4-page hide-ttd-peserta" id="printableA4AreaDH">
+                        <!-- KOP SURAT DH -->
+                        <div id="previewKopSuratDH" class="selected">
+                        
+                            <img referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id=1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-&sz=w1600" data-fallback="https://drive.google.com/thumbnail?id=1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-&sz=w1600" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;}" alt="Kop Surat" style="width: 100%; max-height: 110px; object-fit: contain; display: block; margin: 0 auto;">
+                        
+                        </div>
+
+                        <!-- JUDUL DH -->
+                        <div class="dh-title-block" style="text-align: center; margin-bottom: 12px;">
+                            <h2 style="font-size: 13pt; font-weight: bold; margin: 0; text-transform: uppercase;">DAFTAR HADIR PESERTA</h2>
+                            <h3 id="prevDHExamTitle" style="font-size: 11pt; font-weight: bold; margin: 2px 0 0 0; text-transform: uppercase;">
+                                SUMATIF AKHIR SEMESTER (SAS) GANJIL
+                            </h3>
+                            <div id="prevDHYearTitle" style="font-size: 11pt; font-weight: bold; text-transform: uppercase;">
+                                TAHUN AJARAN 2026/2027
+                            </div>
+                        </div>
+
+                        <!-- META INFO DH -->
+                        <table class="dh-meta-table" style="width: 100%; font-size: 10pt; margin-bottom: 10px; border-collapse: collapse;">
+                            <tr>
+                                <td style="width: 18%; font-weight: bold;">Mata Pelajaran</td>
+                                <td style="width: 2%;">:</td>
+                                <td style="width: 40%; font-weight: bold;" id="prevDHMapel">-</td>
+                                <td style="width: 15%; font-weight: bold;">Hari / Tanggal</td>
+                                <td style="width: 2%;">:</td>
+                                <td style="width: 23%;" id="prevDHHariTanggal">-</td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: bold;">Kelas</td>
+                                <td>:</td>
+                                <td style="font-weight: bold;" id="prevDHKelas">-</td>
+                                <td style="font-weight: bold;">Waktu / Sesi</td>
+                                <td>:</td>
+                                <td id="prevDHWaktu">-</td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: bold;">Ruang Ujian</td>
+                                <td>:</td>
+                                <td id="prevDHRuang">-</td>
+                                <td></td><td></td><td></td>
+                            </tr>
+                        </table>
+
+                        <!-- TABEL PESERTA DH -->
+                        <table class="table-preview-a4" style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 12px;" border="1">
+                            <thead>
+                                <tr style="background: #f1f5f9; text-align: center;">
+                                    <th style="width: 32px; padding: 4px;">No</th>
+                                    <th style="width: 80px; padding: 4px;">NIS</th>
+                                    <th style="padding: 4px; text-align: left;">Nama Siswa</th>
+                                    <th style="width: 75px; padding: 4px;">Kehadiran</th>
+                                    <th style="width: 100px; padding: 4px;" class="col-ttd-peserta">Tanda Tangan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="prevDHTableBody">
+                                <tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: #64748b;">Belum ada kelas terpilih.</td></tr>
+                            </tbody>
+                        </table>
+
+                        <!-- REKAPITULASI & TTD PENGAWAS DH -->
+                        <div class="rekap-ttd-wrapper" style="page-break-inside: avoid; break-inside: avoid; margin-top: 10px;">
+                            <table class="dh-rekap-table" style="width: 100%; font-size: 9.5pt; border-collapse: collapse; margin-bottom: 12px;" border="1">
+                                <tr style="background: #f8fafc; font-weight: bold; text-align: center;">
+                                    <td style="padding: 4px;">Hadir (H)</td>
+                                    <td style="padding: 4px;">Dispensasi (D)</td>
+                                    <td style="padding: 4px;">Izin (I)</td>
+                                    <td style="padding: 4px;">Sakit (S)</td>
+                                    <td style="padding: 4px;">Tidak Hadir (A)</td>
+                                    <td style="padding: 4px; background: #e2e8f0;">Total Peserta</td>
+                                </tr>
+                                <tr style="text-align: center; font-weight: bold;">
+                                    <td id="prevRekapH">0</td>
+                                    <td id="prevRekapD">0</td>
+                                    <td id="prevRekapI">0</td>
+                                    <td id="prevRekapS">0</td>
+                                    <td id="prevRekapA">0</td>
+                                    <td id="prevRekapTotal" style="background: #f1f5f9;">0</td>
+                                </tr>
+                            </table>
+
+                            <div style="display: flex; justify-content: flex-end; font-size: 10pt; margin-top: 10px; page-break-inside: avoid; break-inside: avoid;" id="prevDHPengawasContainer">
+                                <div style="width: 45%; text-align: center;" id="prevDHBoxPengawas1">
+                                    <div id="prevDHLabelPengawas1">Pengawas,</div>
+                                    <div class="dh-sign-space" style="height: 58px; display: flex; align-items: center; justify-content: center;">
+                                        <img id="prevDHSignImg1" src="" style="max-height: 55px; max-width: 150px; display: none;">
+                                    </div>
+                                    <div style="font-weight: bold;" id="prevDHNamaPengawas1">( ........................................ )</div>
+                                    <div style="font-size: 8.5pt;" id="prevDHNipPengawas1">NIP. -</div>
+                                </div>
+                                <div style="width: 45%; text-align: center; display: none;" id="prevDHBoxPengawas2">
+                                    <div>Pengawas 2,</div>
+                                    <div class="dh-sign-space" style="height: 58px; display: flex; align-items: center; justify-content: center;">
+                                        <img id="prevDHSignImg2" src="" style="max-height: 55px; max-width: 150px; display: none;">
+                                    </div>
+                                    <div style="font-weight: bold;" id="prevDHNamaPengawas2">( ........................................ )</div>
+                                    <div style="font-size: 8.5pt;" id="prevDHNipPengawas2">NIP. -</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BLOK PRATINJAU 2: BERITA ACARA (2 HALAMAN A4) -->
+                <div id="dhbaPreviewBA" class="dhba-preview-block">
+                    <!-- HALAMAN 1: BERITA ACARA -->
+                    <div class="a4-page" id="printableA4AreaBA1">
+                        <div id="previewKopSuratBA1" class="selected">
+                        
+                            <img referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id=1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-&sz=w1600" data-fallback="https://drive.google.com/thumbnail?id=1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-&sz=w1600" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;}" alt="Kop Surat" style="width: 100%; max-height: 110px; object-fit: contain; display: block; margin: 0 auto;">
+                        
+                        </div>
+
+                        <div style="text-align: center; margin-bottom: 14px;">
+                            <h2 style="font-size: 13pt; font-weight: bold; margin: 0; text-transform: uppercase;">BERITA ACARA</h2>
+                            <h3 id="prevBAExamTitle" style="font-size: 11pt; font-weight: bold; margin: 2px 0 0 0; text-transform: uppercase;">
+                                PENYELENGGARAAN SUMATIF AKHIR SEMESTER (SAS) GANJIL
+                            </h3>
+                            <div id="prevBAYearTitle" style="font-size: 11pt; font-weight: bold; text-transform: uppercase;">
+                                TAHUN AJARAN 2026/2027
+                            </div>
+                        </div>
+
+                        <div id="prevRedaksiContent" style="font-size: 11pt; line-height: 1.5; text-align: justify; margin-bottom: 20px;"></div>
+
+                        <div style="text-align: center; margin-top: 20px; font-size: 11pt;">
+                            <div>Yang membuat berita acara :</div>
+                        </div>
+                        <div style="display: flex; justify-content: flex-end; font-size: 10.5pt; margin-top: 15px;" id="prevBA1PengawasContainer">
+                            <div style="width: 45%; text-align: center;" id="prevBA1BoxPengawas1">
+                                <div id="prevBA1LabelPengawas1">Pengawas,</div>
+                                <div style="height: 65px; display: flex; align-items: center; justify-content: center;">
+                                    <img id="prevBA1SignImg1" src="" style="max-height: 60px; max-width: 150px; display: none;">
+                                </div>
+                                <div style="font-weight: bold;" id="prevBA1NamaPengawas1">( ........................................ )</div>
+                                <div style="font-size: 9pt;" id="prevBA1NipPengawas1">NIP. -</div>
+                            </div>
+                            <div style="width: 45%; text-align: center; display: none;" id="prevBA1BoxPengawas2">
+                                <div>Pengawas 2,</div>
+                                <div style="height: 65px; display: flex; align-items: center; justify-content: center;">
+                                    <img id="prevBA1SignImg2" src="" style="max-height: 60px; max-width: 150px; display: none;">
+                                </div>
+                                <div style="font-weight: bold;" id="prevBA1NamaPengawas2">( ........................................ )</div>
+                                <div style="font-size: 9pt;" id="prevBA1NipPengawas2">NIP. -</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HALAMAN 2: LAMPIRAN FOTO DOKUMENTASI -->
+                    <div class="a4-page a4-page-break-before" id="printableA4AreaBA2">
+                        <div id="previewKopSuratBA2" class="selected">
+                        
+                            <img referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id=1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-&sz=w1600" data-fallback="https://drive.google.com/thumbnail?id=1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-&sz=w1600" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;}" alt="Kop Surat" style="width: 100%; max-height: 110px; object-fit: contain; display: block; margin: 0 auto;">
+                        
+                        </div>
+
+                        <div style="text-align: center; margin-bottom: 15px;">
+                            <h2 style="font-size: 12pt; font-weight: bold; margin: 0; text-transform: uppercase;">LAMPIRAN BUKTI DOKUMENTASI PELAKSANAAN UJIAN</h2>
+                            <div style="font-size: 10pt; color: #475569; margin-top: 3px;">Foto Bukti Pengawasan & Kegiatan Ruangan Ujian</div>
+                        </div>
+
+                        <table style="width: 100%; font-size: 10pt; margin-bottom: 15px; border-collapse: collapse;">
+                            <tr>
+                                <td style="width: 20%; font-weight: bold;">Mata Pelajaran</td>
+                                <td style="width: 2%;">:</td>
+                                <td style="width: 38%;" id="prevPage2Mapel">-</td>
+                                <td style="width: 15%; font-weight: bold;">Tanggal</td>
+                                <td style="width: 2%;">:</td>
+                                <td style="width: 23%;" id="prevPage2Tanggal">-</td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: bold;">Kelas</td>
+                                <td>:</td>
+                                <td id="prevPage2Kelas">-</td>
+                                <td style="font-weight: bold;">Ruang</td>
+                                <td>:</td>
+                                <td id="prevPage2Ruang">-</td>
+                            </tr>
+                        </table>
+
+                        <div id="prevPhotoGridA4" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px;">
+                            <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;"><span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi 1</span></div>
+                            <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;"><span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi 2</span></div>
+                            <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;"><span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi 3</span></div>
+                            <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;"><span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi 4</span></div>
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end; font-size: 10pt; margin-top: 14px;" id="prevBA2PengawasContainer">
+                            <div style="width: 45%; text-align: center;" id="prevBA2BoxPengawas1">
+                                <div id="prevBA2LabelPengawas1">Pengawas,</div>
+                                <div style="height: 55px; display: flex; align-items: center; justify-content: center;">
+                                    <img id="prevBA2SignImg1" src="" style="max-height: 50px; max-width: 140px; display: none;">
+                                </div>
+                                <div style="font-weight: bold;" id="prevBA2NamaPengawas1">( ........................................ )</div>
+                            </div>
+                            <div style="width: 45%; text-align: center; display: none;" id="prevBA2BoxPengawas2">
+                                <div>Pengawas 2,</div>
+                                <div style="height: 55px; display: flex; align-items: center; justify-content: center;">
+                                    <img id="prevBA2SignImg2" src="" style="max-height: 50px; max-width: 140px; display: none;">
+                                </div>
+                                <div style="font-weight: bold;" id="prevBA2NamaPengawas2">( ........................................ )</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="appModalsMount"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+
+<script type="text/template" id="serverDataPayload">
+null
+</script>
+
+<script>
+var pad1 = null;
+var pad2 = null;
+var currentClassStudents = [];
+var uploadedPhotos = [];
+var isTtdVisible = false;
+var activePreviewDoc = 'dh';
+
+var TIME_OPTIONS_24H = [];
+(function build24HourOptions() {
+    for (var h = 0; h < 24; h++) {
+        for (var m = 0; m < 60; m += 15) {
+            var hh = (h < 10 ? '0' : '') + h;
+            var mm = (m < 10 ? '0' : '') + m;
+            TIME_OPTIONS_24H.push(hh + ':' + mm);
+        }
+    }
+})();
+
+onDocumentReady(function() {
+    var today = new Date().toISOString().split('T')[0];
+    document.getElementById('tanggal_ujian').value = today;
+
+    initTimeDropdowns();
+
+    var c1 = document.getElementById('canvas_ttd_pengawas_1');
+    var c2 = document.getElementById('canvas_ttd_pengawas_2');
+    if (c1) {
+        pad1 = new SimpleSignaturePad(c1, {
+            onChange: function(data) {
+                document.getElementById('ttd_pengawas_1_data').value = data || '';
+                syncSignImageToAllPreviews(1, data || '');
+            },
+            onEnd: function() {
+                var data = pad1.toDataURL();
+                document.getElementById('ttd_pengawas_1_data').value = data;
+                syncSignImageToAllPreviews(1, data);
+            }
+        });
+    }
+    if (c2) {
+        pad2 = new SimpleSignaturePad(c2, {
+            onChange: function(data) {
+                document.getElementById('ttd_pengawas_2_data').value = data || '';
+                syncSignImageToAllPreviews(2, data || '');
+            },
+            onEnd: function() {
+                var data = pad2.toDataURL();
+                document.getElementById('ttd_pengawas_2_data').value = data;
+                syncSignImageToAllPreviews(2, data);
+            }
+        });
+    }
+
+    if (window.AppStore && window.AppStore.subscribe) {
+        window.AppStore.subscribe(function(data) {
+            if (data) populateDropdowns(data);
+        });
+    }
+    window.AppStore.loadInitialData(function(data) {
+        populateDropdowns(data);
+    });
+});
+
+function initTimeDropdowns() {
+    ['jam_mulai', 'jam_selesai'].forEach(function(fieldId) {
+        var dd = document.getElementById('dd_' + fieldId);
+        if (!dd) return;
+        var html = '';
+        TIME_OPTIONS_24H.forEach(function(t) {
+            html += '<button type="button" class="time-24h-option" data-val="' + t + '" onclick="selectTimeOption(\'' + fieldId + '\', \'' + t + '\', event)">' + t + '</button>';
+        });
+        dd.innerHTML = html;
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.time-24h-wrap')) {
+            closeAllTimeDropdowns();
+        }
+    });
+    window.addEventListener('scroll', function(e) {
+        if (e && e.target && e.target.closest && e.target.closest('.time-24h-dropdown')) return;
+        closeAllTimeDropdowns();
+    }, true);
+    window.addEventListener('resize', function() {
+        closeAllTimeDropdowns();
+    });
+}
+
+function closeAllTimeDropdowns(exceptId) {
+    ['jam_mulai', 'jam_selesai'].forEach(function(fid) {
+        if (fid === exceptId) return;
+        var dd = document.getElementById('dd_' + fid);
+        if (dd) dd.classList.remove('open');
+    });
+}
+
+function openTimeDropdown(fieldId) {
+    closeAllTimeDropdowns(fieldId);
+    var dd = document.getElementById('dd_' + fieldId);
+    var inp = document.getElementById(fieldId);
+    if (!dd || !inp) return;
+    var cur = inp.value.trim();
+    var selBtn = null;
+    dd.querySelectorAll('.time-24h-option').forEach(function(btn) {
+        var isMatch = (btn.getAttribute('data-val') === cur);
+        btn.classList.toggle('selected', isMatch);
+        if (isMatch) selBtn = btn;
+    });
+    var rect = inp.getBoundingClientRect();
+    var ddWidth = Math.max(rect.width || 110, 118);
+    var ddMaxH = 220;
+    var spaceBelow = window.innerHeight - rect.bottom;
+    var topPos = (spaceBelow >= ddMaxH + 8 || spaceBelow >= rect.top)
+        ? (rect.bottom + 4)
+        : Math.max(8, rect.top - Math.min(ddMaxH, 220) - 4);
+    var leftPos = Math.max(8, Math.min(rect.left, window.innerWidth - ddWidth - 8));
+    dd.style.width = ddWidth + 'px';
+    dd.style.left = leftPos + 'px';
+    dd.style.top = topPos + 'px';
+    dd.classList.add('open');
+    if (selBtn) {
+        dd.scrollTop = Math.max(0, selBtn.offsetTop - 60);
+    } else {
+        var defBtn = dd.querySelector('[data-val="07:00"]');
+        if (defBtn) dd.scrollTop = defBtn.offsetTop;
+    }
+}
+
+function toggleTimeDropdown(fieldId, event) {
+    if (event) {
+        try { event.preventDefault(); event.stopPropagation(); } catch (e) {}
+    }
+    var dd = document.getElementById('dd_' + fieldId);
+    if (!dd) return;
+    if (dd.classList.contains('open')) {
+        dd.classList.remove('open');
+    } else {
+        openTimeDropdown(fieldId);
+    }
+}
+
+function selectTimeOption(fieldId, val, event) {
+    if (event) {
+        try { event.preventDefault(); event.stopPropagation(); } catch (e) {}
+    }
+    var inp = document.getElementById(fieldId);
+    if (inp) inp.value = val;
+    closeAllTimeDropdowns();
+    updateLivePreview();
+}
+
+function populateDropdowns(data) {
+    if (!data) return;
+
+    var selectClass = document.getElementById('class_id');
+    if (selectClass && data.classes) {
+        var currClass = selectClass.value;
+        selectClass.innerHTML = '<option value="">-- Pilih Kelas Aktif --</option>';
+        data.classes.forEach(function(c) {
+            if (String(c.aktif) === '0' || String(c.is_active) === '0') return;
+            var opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = c.nama_kelas;
+            if (String(c.id) === String(currClass)) opt.selected = true;
+            selectClass.appendChild(opt);
+        });
+    }
+
+    var dlMapel = document.getElementById('datalist_mapel');
+    if (dlMapel && data.mapels) {
+        dlMapel.innerHTML = '';
+        data.mapels.forEach(function(m) {
+            if (String(m.aktif) === '0' || String(m.is_active) === '0') return;
+            var opt = document.createElement('option');
+            opt.value = m.nama_mapel;
+            dlMapel.appendChild(opt);
+        });
+    }
+
+    var dlGuru = document.getElementById('datalist_guru');
+    if (dlGuru && data.teachers) {
+        dlGuru.innerHTML = '';
+        data.teachers.forEach(function(t) {
+            if (String(t.aktif) === '0' || String(t.is_active) === '0') return;
+            var opt = document.createElement('option');
+            opt.value = t.nama;
+            dlGuru.appendChild(opt);
+        });
+    }
+
+    var selectTpl = document.getElementById('selectTemplate');
+    if (selectTpl && data.templates) {
+        var currTpl = selectTpl.value;
+        selectTpl.innerHTML = '<option value="">-- Template Standar --</option>';
+        var defaultTplId = null;
+        data.templates.forEach(function(t) {
+            var opt = document.createElement('option');
+            opt.value = t.id;
+            var isAktif = (String(t.aktif) === '1' || t.aktif === true || t.aktif === undefined || t.aktif === null);
+            opt.textContent = t.nama_ujian + ' (' + (t.tahun_ajaran || '-') + ')' + (isAktif ? ' [Aktif]' : '');
+            if (String(t.id) === String(currTpl)) opt.selected = true;
+            selectTpl.appendChild(opt);
+            if (!defaultTplId && isAktif) defaultTplId = t.id;
+        });
+        if (!defaultTplId && data.templates.length > 0) defaultTplId = data.templates[0].id;
+        if (defaultTplId && !currTpl) {
+            selectTpl.value = defaultTplId;
+            applyExamTemplate(defaultTplId);
+        }
+    }
+
+    if (data.settings) {
+        var s = data.settings;
+        if (s.tahun_ajaran_aktif && !document.getElementById('edit_absensi_id').value) {
+            document.getElementById('tahun_ajaran').value = s.tahun_ajaran_aktif;
+        }
+        if (s.daftar_tahun_ajaran && Array.isArray(s.daftar_tahun_ajaran)) {
+            var dlTh = document.getElementById('list_tahun_ajaran_dhba');
+            if (dlTh) {
+                dlTh.innerHTML = '';
+                s.daftar_tahun_ajaran.forEach(function(th) {
+                    var opt = document.createElement('option');
+                    opt.value = th;
+                    dlTh.appendChild(opt);
+                });
+            }
+        }
+        renderLiveKopAll(s);
+    }
+
+    updateLivePreview();
+}
+
+function applyExamTemplate(tplId) {
+    if (!window.AppStore.data || !window.AppStore.data.templates) return;
+    var tpl = window.AppStore.data.templates.find(function(t) { return String(t.id) === String(tplId); });
+    if (tpl) {
+        if (tpl.nama_ujian) document.getElementById('nama_ujian').value = tpl.nama_ujian;
+        if (tpl.tahun_ajaran) document.getElementById('tahun_ajaran').value = tpl.tahun_ajaran;
+        updateLivePreview();
+    }
+}
+
+function renderLiveKopAll(s) {
+    s = s || (window.AppStore && window.AppStore.data && window.AppStore.data.settings) || {};
+    var mode = s.kop_mode || 'image';
+    var bannerFallback = s.kop_header || s.kop_image_path || '';
+    var banner = (s.kop_base64 && String(s.kop_base64).indexOf('data:image/') === 0) ? s.kop_base64 : bannerFallback;
+    var logoFallback = s.school_logo || s.logo_path || '';
+    var logo = (s.logo_base64 && String(s.logo_base64).indexOf('data:image/') === 0) ? s.logo_base64 : logoFallback;
+
+    ['previewKopSuratDH', 'previewKopSuratBA1', 'previewKopSuratBA2'].forEach(function(id) {
+        var kopEl = document.getElementById(id);
+        if (!kopEl) return;
+        if (mode !== 'text' && banner) {
+            kopEl.className = 'kop-surat-banner';
+            kopEl.innerHTML = '<img referrerpolicy="no-referrer" src="' + banner + '" data-fallback="' + bannerFallback + '" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;}" alt="Kop Surat Resmi" style="width: 100%; max-height: 110px; object-fit: contain; display: block; margin: 0 auto;">';
+        } else {
+            kopEl.className = 'kop-surat';
+            kopEl.innerHTML =
+                '<div class="kop-logo">' +
+                (logo ? '<img referrerpolicy="no-referrer" src="' + logo + '" data-fallback="' + logoFallback + '" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;}" alt="Logo">' : '') +
+                '</div>' +
+                '<div class="kop-text">' +
+                '<div class="kop-line-1">' + escapeHtml(s.kop_baris_1 || 'PEMERINTAH PROVINSI FYJ') + '</div>' +
+                '<div class="kop-line-2">' + escapeHtml(s.kop_baris_2 || 'DINAS PENDIDIKAN KEPEMUDAAN DAN OLAHRAGA') + '</div>' +
+                '<div class="kop-line-3">' + escapeHtml(s.kop_baris_3 || 'SMK NEGERI FYJ Channel') + '</div>' +
+                '<div class="kop-contact">' + escapeHtml(s.kop_telepon || '') + (s.kop_website ? ' &bull; ' + escapeHtml(s.kop_website) : '') + '</div>' +
+                '</div>';
+        }
+    });
+}
+
+function handleClassChange(classId) {
+    if (!window.AppStore.data) return;
+    var container = document.getElementById('studentsContainer');
+    if (!classId) {
+        container.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 1.5rem;">Silakan pilih kelas terlebih dahulu.</div>';
+        currentClassStudents = [];
+        renderStudentTablePreview([]);
+        updateRekapCounts();
+        updateLivePreview();
+        return;
+    }
+
+    var students = (window.AppStore.data.students || []).filter(function(s) {
+        return String(s.class_id) === String(classId);
+    });
+
+    currentClassStudents = students;
+    renderStudentFormInputs(students);
+    renderStudentTablePreview(students);
+    updateRekapCounts();
+    updateLivePreview();
+}
+
+function renderStudentFormInputs(students) {
+    var container = document.getElementById('studentsContainer');
+    if (!students || students.length === 0) {
+        container.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 1.5rem;">Tidak ada siswa terdaftar di kelas ini.</div>';
+        return;
+    }
+
+    var html = '<div class="table-responsive"><table class="table" style="font-size: 0.85rem;">' +
+        '<thead><tr><th style="width:30px;">No</th><th>Nama Siswa</th><th style="text-align:center;">Status Kehadiran</th></tr></thead><tbody>';
+
+    students.forEach(function(s, idx) {
+        html += '<tr>' +
+            '<td>' + (idx + 1) + '</td>' +
+            '<td><strong>' + escapeHtml(s.nama) + '</strong><div style="font-size: 0.75rem; color: var(--text-muted);">' + (s.nis ? 'NIS: ' + escapeHtml(s.nis) : '') + '</div></td>' +
+            '<td style="text-align: center;">' +
+            '<select class="form-select form-select-sm student-status-select" data-id="' + s.id + '" onchange="handleStudentStatusChange(' + s.id + ', this.value)" style="width: auto; display: inline-block;">' +
+            '<option value="Hadir" selected>Hadir</option>' +
+            '<option value="Dispensasi">Dispensasi</option>' +
+            '<option value="Izin">Izin</option>' +
+            '<option value="Sakit">Sakit</option>' +
+            '<option value="Tidak Hadir">Tidak Hadir (Alpa)</option>' +
+            '</select>' +
+            '</td>' +
+            '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+    container.innerHTML = html;
+}
+
+function applySmartDHDensityClass(count) {
+    var areaDH = document.getElementById('printableA4AreaDH');
+    if (!areaDH) return;
+    areaDH.classList.remove('dh-fit-normal', 'dh-fit-compact', 'dh-fit-multipage');
+    if (count > 38) {
+        areaDH.classList.add('dh-fit-multipage');
+    } else if (count > 28) {
+        areaDH.classList.add('dh-fit-compact');
+    } else {
+        areaDH.classList.add('dh-fit-normal');
+    }
+}
+
+function renderStudentTablePreview(students) {
+    var tbody = document.getElementById('prevDHTableBody');
+    applySmartDHDensityClass((students && students.length) ? students.length : 0);
+    if (!students || students.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: #64748b;">Belum ada siswa terpilih.</td></tr>';
+        return;
+    }
+
+    var html = '';
+    students.forEach(function(s, idx) {
+        var num = idx + 1;
+        var signCell = (num % 2 === 1) ? num + '. .............' : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + num + '. .............';
+        html += '<tr>' +
+            '<td style="text-align: center; padding: 3px;">' + num + '</td>' +
+            '<td style="text-align: center; padding: 3px;">' + escapeHtml(s.nis || '-') + '</td>' +
+            '<td style="padding: 3px;">' + escapeHtml(s.nama) + '</td>' +
+            '<td style="text-align: center; padding: 3px;" id="prevStatus_' + s.id + '">Hadir</td>' +
+            '<td style="padding: 3px; font-size: 8.5pt;" class="col-ttd-peserta">' + signCell + '</td>' +
+            '</tr>';
+    });
+    tbody.innerHTML = html;
+}
+
+function handleStudentStatusChange(studentId, status) {
+    var cell = document.getElementById('prevStatus_' + studentId);
+    if (cell) cell.textContent = status;
+    updateRekapCounts();
+    updateLivePreview();
+}
+
+function setAllHadir() {
+    document.querySelectorAll('.student-status-select').forEach(function(s) {
+        s.value = 'Hadir';
+    });
+    currentClassStudents.forEach(function(s) {
+        var cell = document.getElementById('prevStatus_' + s.id);
+        if (cell) cell.textContent = 'Hadir';
+    });
+    updateRekapCounts();
+    updateLivePreview();
+}
+
+function getAttendanceSummary() {
+    var counts = { Hadir: 0, Dispensasi: 0, Izin: 0, Sakit: 0, 'Tidak Hadir': 0 };
+    document.querySelectorAll('.student-status-select').forEach(function(s) {
+        var v = s.value;
+        if (counts[v] !== undefined) counts[v]++;
+    });
+    var total = currentClassStudents.length;
+    var hadir = counts['Hadir'];
+    var tidakHadirBA = Math.max(0, total - hadir);
+    return {
+        hadir: hadir,
+        dispensasi: counts['Dispensasi'],
+        izin: counts['Izin'],
+        sakit: counts['Sakit'],
+        alpha: counts['Tidak Hadir'],
+        tidakHadirBA: tidakHadirBA,
+        total: total
+    };
+}
+
+function updateRekapCounts() {
+    var sum = getAttendanceSummary();
+    document.getElementById('rekapHadirForm').textContent = sum.hadir;
+    document.getElementById('rekapDispensasiForm').textContent = sum.dispensasi;
+    document.getElementById('rekapIzinForm').textContent = sum.izin;
+    document.getElementById('rekapSakitForm').textContent = sum.sakit;
+    document.getElementById('rekapAlphaForm').textContent = sum.alpha;
+    document.getElementById('rekapTidakHadirTotalForm').textContent = sum.tidakHadirBA;
+    document.getElementById('rekapTotalForm').textContent = sum.total;
+
+    document.getElementById('prevRekapH').textContent = sum.hadir;
+    document.getElementById('prevRekapD').textContent = sum.dispensasi;
+    document.getElementById('prevRekapI').textContent = sum.izin;
+    document.getElementById('prevRekapS').textContent = sum.sakit;
+    document.getElementById('prevRekapA').textContent = sum.alpha;
+    document.getElementById('prevRekapTotal').textContent = sum.total;
+}
+
+function toggleTtdColumn() {
+    isTtdVisible = !isTtdVisible;
+    var previewArea = document.getElementById('printableA4AreaDH');
+    if (previewArea) {
+        previewArea.classList.toggle('hide-ttd-peserta', !isTtdVisible);
+    }
+    var lblText = isTtdVisible ? 'Sembunyikan Kolom TTD' : 'Tampilkan Kolom TTD';
+    var iconClass = isTtdVisible ? 'bi bi-pen-fill' : 'bi bi-pen';
+    ['lblToggleTtd', 'lblToggleTtdPreview'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = (id === 'lblToggleTtdPreview' && !isTtdVisible) ? 'Kolom TTD' : lblText;
+    });
+    ['icnToggleTtd', 'icnToggleTtdPreview'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.className = iconClass;
+    });
+    ['btnToggleTtd', 'btnToggleTtdPreview'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) {
+            el.classList.toggle('btn-primary', isTtdVisible);
+            el.classList.toggle('btn-secondary', !isTtdVisible);
+        }
+    });
+}
+
+function handlePhotoUpload(input) {
+    var files = input.files;
+    if (!files || files.length === 0) return;
+
+    for (var i = 0; i < files.length; i++) {
+        if (uploadedPhotos.length >= 4) {
+            showGlobalNotificationDialog('Peringatan', 'Maksimal hanya 4 foto dokumentasi untuk lampiran Berita Acara.', 'warning');
+            break;
+        }
+        compressImageFile(files[i], 800, function(base64) {
+            if (uploadedPhotos.length < 4) {
+                uploadedPhotos.push(base64);
+                renderPhotosGrid();
+            }
+        });
+    }
+    input.value = '';
+}
+
+function removePhoto(idx) {
+    uploadedPhotos.splice(idx, 1);
+    renderPhotosGrid();
+}
+
+function renderPhotosGrid() {
+    var formGrid = document.getElementById('photoUploadGrid');
+    var formHtml = '';
+    uploadedPhotos.forEach(function(src, idx) {
+        formHtml += '<div class="photo-slot">' +
+            '<img src="' + src + '" alt="Foto ' + (idx + 1) + '">' +
+            '<button type="button" class="btn-remove-photo" onclick="removePhoto(' + idx + ')" title="Hapus"><i class="bi bi-x"></i></button>' +
+            '</div>';
+    });
+    formGrid.innerHTML = formHtml;
+
+    var prevGrid = document.getElementById('prevPhotoGridA4');
+    var prevHtml = '';
+    for (var i = 0; i < 4; i++) {
+        if (uploadedPhotos[i]) {
+            prevHtml += '<div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px; text-align: center; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; overflow: hidden;">' +
+                '<img src="' + uploadedPhotos[i] + '" style="max-width: 100%; max-height: 142px; object-fit: contain; border-radius: 4px;">' +
+                '<div style="font-size: 8.5pt; color: #475569; margin-top: 2px;">Dokumentasi ' + (i + 1) + '</div>' +
+                '</div>';
+        } else {
+            prevHtml += '<div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;">' +
+                '<span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi ' + (i + 1) + '</span>' +
+                '</div>';
+        }
+    }
+    prevGrid.innerHTML = prevHtml;
+}
+
+function syncSignImageToAllPreviews(num, dataUrl) {
+    ['prevDHSignImg' + num, 'prevBA1SignImg' + num, 'prevBA2SignImg' + num].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) {
+            if (dataUrl) {
+                el.src = dataUrl;
+                el.style.display = 'block';
+            } else {
+                el.src = '';
+                el.style.display = 'none';
+            }
+        }
+    });
+}
+
+function handlePengawasInput(num) {
+    var nameInp = document.getElementById('nama_pengawas_' + num);
+    var nipInp = document.getElementById('nip_pengawas_' + num);
+    if (nameInp && nipInp && window.AppStore && window.AppStore.data && window.AppStore.data.teachers) {
+        var name = nameInp.value.trim();
+        var tch = window.AppStore.data.teachers.find(function(t) { return t.nama === name; });
+        if (tch && tch.nip) nipInp.value = tch.nip;
+    }
+    updateLivePreview();
+}
+
+function toggleSignatureMode(mode) {
+    var b1 = document.getElementById('canvasBox1');
+    var b2 = document.getElementById('canvasBox2');
+    var p2 = document.getElementById('nama_pengawas_2') ? document.getElementById('nama_pengawas_2').value.trim() : '';
+    if (mode === 'digital') {
+        if (b1) b1.style.display = 'block';
+        if (b2) b2.style.display = p2 ? 'block' : 'none';
+    } else {
+        if (b1) b1.style.display = 'none';
+        if (b2) b2.style.display = 'none';
+        clearSignature(1);
+        clearSignature(2);
+    }
+}
+
+function clearSignature(num) {
+    if (num === 1 && pad1) pad1.clear();
+    if (num === 2 && pad2) pad2.clear();
+    document.getElementById('ttd_pengawas_' + num + '_data').value = '';
+    syncSignImageToAllPreviews(num, '');
+}
+
+function parseIndoDateParts(tgl) {
+    if (!tgl) return { full: '-', dayName: '-', dateNum: '-', monthName: '-', yearNum: '-' };
+    var d = new Date(tgl);
+    if (isNaN(d.getTime())) return { full: tgl, dayName: '-', dateNum: '-', monthName: '-', yearNum: '-' };
+    var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var dayName = days[d.getDay()] || '';
+    var dateNum = d.getDate();
+    var monthName = months[d.getMonth()] || '';
+    var yearNum = d.getFullYear();
+    return {
+        full: dayName + ', ' + dateNum + ' ' + monthName + ' ' + yearNum,
+        dayName: dayName,
+        dateNum: dateNum,
+        monthName: monthName,
+        yearNum: yearNum
+    };
+}
+
+function syncPengawasBlock(contId, lblId, box2Id, nama1Id, nip1Id, nama2Id, nip2Id, p1, nip1, p2, nip2) {
+    var cont = document.getElementById(contId);
+    var lbl1 = document.getElementById(lblId);
+    var box2 = document.getElementById(box2Id);
+    var elN1 = document.getElementById(nama1Id);
+    var elNip1 = nip1Id ? document.getElementById(nip1Id) : null;
+    var elN2 = document.getElementById(nama2Id);
+    var elNip2 = nip2Id ? document.getElementById(nip2Id) : null;
+
+    if (p2) {
+        if (cont) cont.style.justifyContent = 'space-between';
+        if (lbl1) lbl1.textContent = 'Pengawas 1,';
+        if (box2) box2.style.display = 'block';
+        if (elN1) elN1.textContent = p1 || '( ........................................ )';
+        if (elNip1) elNip1.textContent = nip1 ? 'NIP. ' + nip1 : 'NIP. -';
+        if (elN2) elN2.textContent = p2;
+        if (elNip2) elNip2.textContent = nip2 ? 'NIP. ' + nip2 : 'NIP. -';
+    } else {
+        if (cont) cont.style.justifyContent = 'flex-end';
+        if (lbl1) lbl1.textContent = 'Pengawas,';
+        if (box2) box2.style.display = 'none';
+        if (elN1) elN1.textContent = p1 || '( ........................................ )';
+        if (elNip1) elNip1.textContent = nip1 ? 'NIP. ' + nip1 : 'NIP. -';
+    }
+}
+
+function updateLivePreview() {
+    var namaUjian = document.getElementById('nama_ujian').value.trim();
+    var tahun = document.getElementById('tahun_ajaran').value.trim();
+    var mapel = document.getElementById('mata_pelajaran').value.trim() || '-';
+    var tgl = document.getElementById('tanggal_ujian').value;
+    var sesi = document.getElementById('sesi').value.trim() || '1';
+    var ruang = document.getElementById('ruang').value.trim() || '-';
+    var jamMulai = document.getElementById('jam_mulai').value.trim();
+    var jamSelesai = document.getElementById('jam_selesai').value.trim();
+    var blangkoBA = document.getElementById('blangko_berita_acara').value || '1';
+    var blangkoDH = document.getElementById('blangko_daftar_hadir').value || '1';
+    var catatan = document.getElementById('catatan_pelaksanaan').value.trim() || 'Nihil';
+
+    var classSelect = document.getElementById('class_id');
+    var namaKelas = (classSelect && classSelect.selectedIndex >= 0 && classSelect.value) ? classSelect.options[classSelect.selectedIndex].text : '-';
+    var dp = parseIndoDateParts(tgl);
+
+    // 1. Update Pratinjau Daftar Hadir
+    document.getElementById('prevDHExamTitle').textContent = namaUjian ? namaUjian.toUpperCase() : 'SUMATIF AKHIR SEMESTER (SAS)';
+    document.getElementById('prevDHYearTitle').textContent = 'TAHUN AJARAN ' + (tahun || '2026/2027');
+    document.getElementById('prevDHMapel').textContent = mapel;
+    document.getElementById('prevDHKelas').textContent = namaKelas;
+    document.getElementById('prevDHRuang').textContent = ruang;
+    document.getElementById('prevDHHariTanggal').textContent = dp.full;
+    document.getElementById('prevDHWaktu').textContent = (jamMulai && jamSelesai) ? (jamMulai + ' - ' + jamSelesai + ' WITA (Sesi ' + sesi + ')') : ('Sesi ' + sesi);
+
+    // 2. Update Pratinjau Berita Acara (Halaman 1 & 2)
+    document.getElementById('prevBAExamTitle').textContent = 'PENYELENGGARAAN ' + (namaUjian ? namaUjian.toUpperCase() : 'SUMATIF AKHIR SEMESTER');
+    document.getElementById('prevBAYearTitle').textContent = 'TAHUN AJARAN ' + (tahun || '2026/2027');
+
+    var sum = getAttendanceSummary();
+    var activeTpl = null;
+    var tplId = document.getElementById('selectTemplate') ? document.getElementById('selectTemplate').value : '';
+    if (window.AppStore && window.AppStore.data && window.AppStore.data.templates) {
+        if (tplId) {
+            activeTpl = window.AppStore.data.templates.find(function(t) { return String(t.id) === String(tplId); });
+        } else if (window.AppStore.data.templates.length > 0) {
+            activeTpl = window.AppStore.data.templates[0];
+        }
+    }
+    var schoolName = (window.AppStore && window.AppStore.data && window.AppStore.data.settings && window.AppStore.data.settings.nama_sekolah) || 'SMK NEGERI FYJ Channel';
+
+    var redaksi = '';
+    if (activeTpl && activeTpl.redaksi_isi) {
+        var tplVars = {
+            'hari': dp.dayName,
+            'tanggal': dp.dateNum,
+            'tanggal_teks': dp.dateNum,
+            'bulan': dp.monthName,
+            'tahun': dp.yearNum,
+            'tahun_teks': dp.yearNum,
+            'nama_ujian': namaUjian || 'Sumatif Akhir Semester',
+            'tahun_ajaran': tahun || '2026/2027',
+            'sekolah': schoolName,
+            'kelas': namaKelas,
+            'mata_pelajaran': mapel,
+            'ruang': ruang,
+            'jam_mulai': jamMulai,
+            'jam_selesai': jamSelesai,
+            'peserta_seharusnya': sum.total,
+            'peserta_hadir': sum.hadir,
+            'peserta_tidak_hadir': sum.tidakHadirBA,
+            'blangko_berita_acara': blangkoBA,
+            'blangko_daftar_hadir': blangkoDH,
+            'catatan_pelaksanaan': catatan
+        };
+        var rendered = activeTpl.redaksi_isi;
+        for (var vk in tplVars) {
+            rendered = rendered.replace(new RegExp('\\[' + vk + '\\]', 'gi'), tplVars[vk]);
+        }
+        redaksi = String(rendered)
+            .replace(/<p[^>]*>\s*Yang membuat berita acara\s*:\s*<\/p>/gi, '')
+            .replace(/\s*\([^)]*\[tanggal_teks\][^)]*\)/gi, '')
+            .replace(/\s*\([^)]*\[tahun_teks\][^)]*\)/gi, '')
+            .replace(/(tanggal\s*<strong>\d+<\/strong>)\s*\([^)]*\)/gi, '$1')
+            .replace(/(tahun\s*<strong>\d+<\/strong>)\s*\([^)]*\)/gi, '$1')
+            .replace(/&nbsp;\s*:/g, ':')
+            .replace(/&nbsp;\s+bulan/g, ' bulan')
+            .trim();
+    } else {
+        redaksi = '<p>Pada hari ini <strong>' + dp.dayName + '</strong>, tanggal <strong>' + dp.dateNum + '</strong> bulan <strong>' + dp.monthName + '</strong> tahun <strong>' + dp.yearNum + '</strong>:</p>' +
+            '<ol style="margin-top: 6px; margin-bottom: 12px; padding-left: 20px;">' +
+            '<li style="margin-bottom: 8px;">Telah diselenggarakan <strong>' + escapeHtml(namaUjian || 'Ujian') + '</strong> Tahun Ajaran <strong>' + escapeHtml(tahun) + '</strong> dari pukul <strong>' + escapeHtml(jamMulai) + '</strong> sampai dengan pukul <strong>' + escapeHtml(jamSelesai) + '</strong> WITA.' +
+            '<ul style="margin-top: 4px; margin-bottom: 6px; margin-left: 18px; list-style-type: disc;">' +
+            '<li>Pada Sekolah: <strong>' + escapeHtml(schoolName) + '</strong></li>' +
+            '<li>Kelas: <strong>' + escapeHtml(namaKelas) + '</strong></li>' +
+            '<li>Mata Pelajaran: <strong>' + escapeHtml(mapel) + '</strong></li>' +
+            '<li>Ruang: <strong>' + escapeHtml(ruang) + '</strong></li>' +
+            '<li>Jumlah Peserta Seharusnya: <strong>' + sum.total + '</strong> orang</li>' +
+            '<li>Jumlah Peserta yang Tidak Hadir: <strong>' + sum.tidakHadirBA + '</strong> orang</li>' +
+            '<li>Jumlah Peserta yang Hadir: <strong>' + sum.hadir + '</strong> orang</li>' +
+            '</ul></li>' +
+            '<li style="margin-bottom: 8px;">Telah mengisi lembar blangko berita acara sebanyak <strong>' + blangkoBA + '</strong> eksemplar dan blangko daftar hadir sebanyak <strong>' + blangkoDH + '</strong> eksemplar, untuk Mata Pelajaran <strong>' + escapeHtml(mapel) + '</strong> di ruang <strong>' + escapeHtml(ruang) + '</strong> dan kelas <strong>' + escapeHtml(namaKelas) + '</strong> dengan disaksikan oleh para peserta.</li>' +
+            '<li style="margin-bottom: 8px;">Catatan selama pelaksanaan ujian (kendala teknis, kejadian khusus, atau keterangan lain):<br><em>' + escapeHtml(catatan) + '</em></li>' +
+            '</ol><p style="margin-top: 15px;">Demikian Berita Acara ini dibuat dengan sesungguhnya.</p>';
+    }
+    document.getElementById('prevRedaksiContent').innerHTML = redaksi;
+    document.getElementById('prevPage2Mapel').textContent = mapel;
+    document.getElementById('prevPage2Kelas').textContent = namaKelas;
+    document.getElementById('prevPage2Ruang').textContent = ruang;
+    document.getElementById('prevPage2Tanggal').textContent = dp.full;
+
+    // 3. Sinkronisasi Pengawas & Canvas Box ke DH + BA1 + BA2
+    var p1 = document.getElementById('nama_pengawas_1').value.trim();
+    var nip1 = document.getElementById('nip_pengawas_1').value.trim();
+    var p2 = document.getElementById('nama_pengawas_2').value.trim();
+    var nip2 = document.getElementById('nip_pengawas_2').value.trim();
+
+    var sigMode = (document.querySelector('input[name="signature_mode"]:checked') || {}).value || 'digital';
+    var canvasBox2 = document.getElementById('canvasBox2');
+    if (canvasBox2) canvasBox2.style.display = (sigMode === 'digital' && p2) ? 'block' : 'none';
+
+    if (!p2) {
+        if (pad2 && !pad2.isEmpty()) pad2.clear();
+        syncSignImageToAllPreviews(2, '');
+    }
+
+    syncPengawasBlock('prevDHPengawasContainer', 'prevDHLabelPengawas1', 'prevDHBoxPengawas2', 'prevDHNamaPengawas1', 'prevDHNipPengawas1', 'prevDHNamaPengawas2', 'prevDHNipPengawas2', p1, nip1, p2, nip2);
+    syncPengawasBlock('prevBA1PengawasContainer', 'prevBA1LabelPengawas1', 'prevBA1BoxPengawas2', 'prevBA1NamaPengawas1', 'prevBA1NipPengawas1', 'prevBA1NamaPengawas2', 'prevBA1NipPengawas2', p1, nip1, p2, nip2);
+    syncPengawasBlock('prevBA2PengawasContainer', 'prevBA2LabelPengawas1', 'prevBA2BoxPengawas2', 'prevBA2NamaPengawas1', null, 'prevBA2NamaPengawas2', null, p1, nip1, p2, nip2);
+}
+
+function switchPreviewDoc(docType) {
+    activePreviewDoc = (docType === 'ba') ? 'ba' : 'dh';
+    var blkDH = document.getElementById('dhbaPreviewDH');
+    var blkBA = document.getElementById('dhbaPreviewBA');
+    var btnDH = document.getElementById('btnSwitchPrevDH');
+    var btnBA = document.getElementById('btnSwitchPrevBA');
+    var btnTtdPrev = document.getElementById('btnToggleTtdPreview');
+
+    if (blkDH) blkDH.classList.toggle('is-active', activePreviewDoc === 'dh');
+    if (blkBA) blkBA.classList.toggle('is-active', activePreviewDoc === 'ba');
+    if (btnDH) btnDH.classList.toggle('active', activePreviewDoc === 'dh');
+    if (btnBA) btnBA.classList.toggle('active', activePreviewDoc === 'ba');
+    if (btnTtdPrev) btnTtdPrev.style.display = (activePreviewDoc === 'dh') ? 'inline-flex' : 'none';
+
+    var pp = document.getElementById('panelPreview');
+    if (pp && window.applyA4FitScale) {
+        var isFit = pp.classList.contains('a4-fit-mode') || pp.classList.contains('a4-fullscreen-active');
+        setTimeout(function() { window.applyA4FitScale(pp, isFit); }, 30);
+    }
+}
+
+function printActiveDoc() {
+    updateLivePreview();
+    window.print();
+}
+
+function handleSaveDHBA(e) {
+    e.preventDefault();
+    var classSelect = document.getElementById('class_id');
+    var classId = classSelect.value;
+    if (!classId) {
+        showGlobalNotificationDialog('Peringatan', 'Silakan pilih kelas ujian terlebih dahulu.', 'warning');
+        return;
+    }
+
+    var btn = document.getElementById('btnSaveDHBA');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Menyimpan DH &amp; BA...';
+
+    var dataSiswa = [];
+    document.querySelectorAll('.student-status-select').forEach(function(s) {
+        var sid = s.getAttribute('data-id');
+        var studentObj = currentClassStudents.find(function(st) { return String(st.id) === String(sid); });
+        dataSiswa.push({
+            id: sid,
+            nis: studentObj ? studentObj.nis : '',
+            nama: studentObj ? studentObj.nama : '',
+            status: s.value
+        });
+    });
+
+    var sum = getAttendanceSummary();
+    var clsObj = (window.AppStore && window.AppStore.data && window.AppStore.data.classes)
+        ? window.AppStore.data.classes.find(function(c) { return String(c.id) === String(classId); })
+        : null;
+    var namaKelas = classSelect.options[classSelect.selectedIndex].text;
+    var tingkat = (clsObj && clsObj.tingkat) ? clsObj.tingkat : (namaKelas.split(' ')[0] || 'XII');
+
+    var sigMode = document.querySelector('input[name="signature_mode"]:checked').value;
+    var ttd1 = sigMode === 'digital' ? document.getElementById('ttd_pengawas_1_data').value : '';
+    var ttd2 = sigMode === 'digital' ? document.getElementById('ttd_pengawas_2_data').value : '';
+
+    var common = {
+        nama_ujian: document.getElementById('nama_ujian').value.trim(),
+        tahun_ajaran: document.getElementById('tahun_ajaran').value.trim(),
+        semester: document.getElementById('semester').value,
+        class_id: classId,
+        nama_kelas: namaKelas,
+        tingkat: tingkat,
+        mata_pelajaran: document.getElementById('mata_pelajaran').value.trim(),
+        sesi: document.getElementById('sesi').value.trim() || '1',
+        ruang: document.getElementById('ruang').value.trim() || 'Lab 1',
+        tanggal_ujian: document.getElementById('tanggal_ujian').value,
+        jam_mulai: document.getElementById('jam_mulai').value.trim(),
+        jam_selesai: document.getElementById('jam_selesai').value.trim(),
+        nama_pengawas_1: document.getElementById('nama_pengawas_1').value.trim(),
+        nip_pengawas_1: document.getElementById('nip_pengawas_1').value.trim(),
+        nama_pengawas_2: document.getElementById('nama_pengawas_2').value.trim(),
+        nip_pengawas_2: document.getElementById('nip_pengawas_2').value.trim(),
+        signature_mode: sigMode,
+        ttd_pengawas_1: ttd1,
+        ttd_pengawas_2: ttd2
+    };
+
+    var payload = {
+        absensi: Object.assign({}, common, {
+            id: document.getElementById('edit_absensi_id').value || null,
+            peserta_hadir: sum.hadir,
+            peserta_dispensasi: sum.dispensasi,
+            peserta_izin: sum.izin,
+            peserta_sakit: sum.sakit,
+            peserta_tidak_hadir: sum.alpha,
+            total_peserta: sum.total,
+            data_siswa: JSON.stringify(dataSiswa)
+        }),
+        berita_acara: Object.assign({}, common, {
+            id: document.getElementById('edit_ba_id').value || null,
+            template_id: (document.getElementById('selectTemplate') && document.getElementById('selectTemplate').value) ? parseInt(document.getElementById('selectTemplate').value, 10) : 1,
+            peserta_seharusnya: sum.total,
+            peserta_hadir: sum.hadir,
+            peserta_tidak_hadir: sum.tidakHadirBA,
+            blangko_berita_acara: parseInt(document.getElementById('blangko_berita_acara').value, 10) || 1,
+            blangko_daftar_hadir: parseInt(document.getElementById('blangko_daftar_hadir').value, 10) || 1,
+            catatan_pelaksanaan: document.getElementById('catatan_pelaksanaan').value.trim(),
+            foto_dokumentasi: JSON.stringify(uploadedPhotos)
+        })
+    };
+
+    google.script.run
+        .withSuccessHandler(function(res) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Simpan DH &amp; BA ke Database';
+            if (res && res.success) {
+                if (res.absensi_id) document.getElementById('edit_absensi_id').value = res.absensi_id;
+                if (res.berita_acara_id) document.getElementById('edit_ba_id').value = res.berita_acara_id;
+                if (window.AppStore && window.AppStore.clearClientCache) window.AppStore.clearClientCache();
+                showGlobalNotificationDialog(
+                    'Berhasil Disimpan',
+                    '<strong>Daftar Hadir</strong> dan <strong>Berita Acara</strong> untuk kelas <strong>' + escapeHtml(namaKelas) + '</strong> (' + escapeHtml(common.mata_pelajaran) + ') berhasil disimpan ke database sekaligus!',
+                    'success'
+                );
+            } else {
+                showGlobalNotificationDialog('Gagal', (res && res.message) ? res.message : 'Gagal menyimpan DHBA.', 'danger');
+            }
+        })
+        .withFailureHandler(function(err) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Simpan DH &amp; BA ke Database';
+            showGlobalNotificationDialog('Gagal', 'Terjadi kesalahan: ' + (err.message || err), 'danger');
+        })
+        .apiSaveDHBA(payload);
+}
+
+function copyRedaksiText() {
+    var el = document.getElementById('prevRedaksiContent');
+    if (!el) return;
+    navigator.clipboard.writeText(el.innerText).then(function() {
+        showGlobalNotificationDialog('Berhasil Disalin', 'Teks redaksi Berita Acara berhasil disalin ke clipboard.', 'success');
+    });
+}
+
+function exportAbsensiExcel() {
+    if (currentClassStudents.length === 0) {
+        showGlobalNotificationDialog('Peringatan', 'Pilih kelas terlebih dahulu untuk mengekspor presensi.', 'warning');
+        return;
+    }
+
+    var s = (window.AppStore && window.AppStore.data && window.AppStore.data.settings) || {};
+    var kop1 = s.kop_baris_1 || 'PEMERINTAH PROVINSI FYJ';
+    var kop2 = s.kop_baris_2 || 'DINAS PENDIDIKAN KEPEMUDAAN DAN OLAHRAGA';
+    var kop3 = s.kop_baris_3 || s.nama_sekolah || 'SMK NEGERI FYJ CHANNEL';
+    var kopContact = (s.kop_telepon ? 'Telp: ' + s.kop_telepon : '') + (s.kop_website ? ' • Web: ' + s.kop_website : '');
+
+    var namaUjian = (document.getElementById('nama_ujian') ? document.getElementById('nama_ujian').value : '') || 'SUMATIF AKHIR SEMESTER (SAS) GANJIL';
+    var tahunAjaran = (document.getElementById('tahun_ajaran') ? document.getElementById('tahun_ajaran').value : '') || (s.tahun_ajaran_aktif || '2026/2027');
+    var mapel = document.getElementById('mata_pelajaran').value.trim() || 'Mapel';
+    var classSelect = document.getElementById('class_id');
+    var namaKelas = classSelect.options[classSelect.selectedIndex] ? classSelect.options[classSelect.selectedIndex].text : '-';
+    var tgl = document.getElementById('tanggal_ujian').value;
+    var hariTanggalStr = parseIndoDateParts(tgl).full;
+    var jamMulai = document.getElementById('jam_mulai').value.trim();
+    var jamSelesai = document.getElementById('jam_selesai').value.trim();
+    var sesi = document.getElementById('sesi').value.trim() || '1';
+    var waktuStr = (jamMulai && jamSelesai) ? (jamMulai + ' - ' + jamSelesai + ' WITA (Sesi ' + sesi + ')') : ('Sesi ' + sesi);
+    var ruang = document.getElementById('ruang').value.trim() || 'Lab 1';
+
+    var rawP2 = document.getElementById('nama_pengawas_2') ? document.getElementById('nama_pengawas_2').value.trim() : '';
+    var hasP2 = !!rawP2;
+    var p1 = document.getElementById('nama_pengawas_1').value.trim() || '-';
+    var nip1 = document.getElementById('nip_pengawas_1').value.trim() || '-';
+    var p2 = rawP2 || '-';
+    var nip2 = document.getElementById('nip_pengawas_2').value.trim() || '-';
+
+    var filename = 'Daftar_Hadir_' + namaKelas.replace(/\s+/g, '_') + '_' + mapel.replace(/\s+/g, '_') + '.xlsx';
+    var includeTtd = isTtdVisible;
+    var maxCol = includeTtd ? 4 : 3;
+
+    var aoa = [];
+    var merges = [];
+    aoa.push([kop1]); merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: maxCol } });
+    aoa.push([kop2]); merges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: maxCol } });
+    aoa.push([kop3]); merges.push({ s: { r: 2, c: 0 }, e: { r: 2, c: maxCol } });
+    if (kopContact) {
+        aoa.push([kopContact]); merges.push({ s: { r: 3, c: 0 }, e: { r: 3, c: maxCol } });
+    }
+    aoa.push([]);
+
+    var rJ = aoa.length;
+    aoa.push(['DAFTAR HADIR PESERTA']); merges.push({ s: { r: rJ, c: 0 }, e: { r: rJ, c: maxCol } });
+    aoa.push([namaUjian.toUpperCase()]); merges.push({ s: { r: rJ + 1, c: 0 }, e: { r: rJ + 1, c: maxCol } });
+    aoa.push(['TAHUN AJARAN ' + tahunAjaran]); merges.push({ s: { r: rJ + 2, c: 0 }, e: { r: rJ + 2, c: maxCol } });
+    aoa.push([]);
+
+    aoa.push(['Mata Pelajaran', ':', mapel, 'Hari / Tanggal', ':', hariTanggalStr]);
+    aoa.push(['Kelas', ':', namaKelas, 'Waktu / Sesi', ':', waktuStr]);
+    aoa.push(['Ruang Ujian', ':', ruang, '', '', '']);
+    aoa.push([]);
+
+    var th = ['No', 'NIS', 'Nama Siswa', 'Kehadiran'];
+    if (includeTtd) th.push('Tanda Tangan');
+    aoa.push(th);
+
+    var counts = { Hadir: 0, Dispensasi: 0, Izin: 0, Sakit: 0, 'Tidak Hadir': 0 };
+    var excelRows = [];
+    currentClassStudents.forEach(function(stItem, idx) {
+        var num = idx + 1;
+        var sel = document.querySelector('.student-status-select[data-id="' + stItem.id + '"]');
+        var st = sel ? sel.value : 'Hadir';
+        if (counts[st] !== undefined) counts[st]++;
+        else counts['Hadir']++;
+
+        var row = [num, stItem.nis || '-', stItem.nama, st];
+        if (includeTtd) {
+            row.push((num % 2 === 1) ? num + '. .............' : '        ' + num + '. .............');
+        }
+        aoa.push(row);
+        excelRows.push(row);
+    });
+    aoa.push([]);
+
+    var rR = aoa.length;
+    aoa.push(['REKAPITULASI KEHADIRAN']); merges.push({ s: { r: rR, c: 0 }, e: { r: rR, c: maxCol } });
+    aoa.push(['Hadir (H)', 'Dispensasi (D)', 'Izin (I)', 'Sakit (S)', 'Tidak Hadir (A)', 'Total Peserta']);
+    aoa.push([counts['Hadir'], counts['Dispensasi'], counts['Izin'], counts['Sakit'], counts['Tidak Hadir'], currentClassStudents.length]);
+    aoa.push([]);
+
+    var rP = aoa.length;
+    var rightColStart = includeTtd ? 3 : 2;
+    var rightColEnd = includeTtd ? 4 : 3;
+    if (hasP2) {
+        aoa.push(includeTtd ? ['Pengawas 1,', '', '', 'Pengawas 2,', ''] : ['Pengawas 1,', '', 'Pengawas 2,', '']);
+        merges.push({ s: { r: rP, c: 0 }, e: { r: rP, c: 1 } });
+        merges.push({ s: { r: rP, c: includeTtd ? 3 : 2 }, e: { r: rP, c: includeTtd ? 4 : 3 } });
+        aoa.push([]); aoa.push([]);
+        var rNama = aoa.length;
+        aoa.push(includeTtd ? [p1, '', '', p2, ''] : [p1, '', p2, '']);
+        merges.push({ s: { r: rNama, c: 0 }, e: { r: rNama, c: 1 } });
+        merges.push({ s: { r: rNama, c: includeTtd ? 3 : 2 }, e: { r: rNama, c: includeTtd ? 4 : 3 } });
+        var rNip = aoa.length;
+        aoa.push(includeTtd ? ['NIP. ' + nip1, '', '', 'NIP. ' + nip2, ''] : ['NIP. ' + nip1, '', 'NIP. ' + nip2, '']);
+        merges.push({ s: { r: rNip, c: 0 }, e: { r: rNip, c: 1 } });
+        merges.push({ s: { r: rNip, c: includeTtd ? 3 : 2 }, e: { r: rNip, c: includeTtd ? 4 : 3 } });
+    } else {
+        var rowTtd = new Array(maxCol + 1).fill('');
+        rowTtd[rightColStart] = 'Pengawas,';
+        aoa.push(rowTtd);
+        merges.push({ s: { r: rP, c: rightColStart }, e: { r: rP, c: rightColEnd } });
+        aoa.push([]); aoa.push([]);
+        var rNama = aoa.length;
+        var rowNama = new Array(maxCol + 1).fill('');
+        rowNama[rightColStart] = p1;
+        aoa.push(rowNama);
+        merges.push({ s: { r: rNama, c: rightColStart }, e: { r: rNama, c: rightColEnd } });
+        var rNip = aoa.length;
+        var rowNip = new Array(maxCol + 1).fill('');
+        rowNip[rightColStart] = 'NIP. ' + nip1;
+        aoa.push(rowNip);
+        merges.push({ s: { r: rNip, c: rightColStart }, e: { r: rNip, c: rightColEnd } });
+    }
+
+    if (typeof XLSX !== 'undefined') {
+        var ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!merges'] = merges;
+        ws['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 36 }, { wch: 16 }, { wch: 22 }, { wch: 26 }];
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Daftar Hadir');
+        XLSX.writeFile(wb, filename);
+    } else {
+        downloadExcelXLS(filename, th, excelRows);
+    }
+}
+</script>
+</body>
+</html>

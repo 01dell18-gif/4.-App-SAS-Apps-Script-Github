@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pratinjau Dokumen Ujian A4 - SMK NEGERI FYJ CHANNEL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+    
+    <style>
+        .floating-preview-toolbar {
+            position: fixed;
+            top: 15px;
+            right: 20px;
+            z-index: 999999;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 0.5rem 0.85rem;
+            display: flex;
+            gap: 0.5rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        @media print {
+            .floating-preview-toolbar { display: none !important; }
+        }
+    </style>
+</head>
+<body data-page="preview" style="background: #F1F5F9; padding: 1.5rem 0;">
+
+<!-- Floating Toolbar -->
+<div class="floating-preview-toolbar">
+    <button type="button" class="btn btn-secondary btn-sm" id="btnToggleTtdArsip" onclick="toggleTtdColumn()" style="display: none;">
+        <i class="bi bi-pen" id="icnToggleTtdArsip"></i> <span id="lblToggleTtdArsip">Tampilkan Kolom TTD</span>
+    </button>
+    <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+        <i class="bi bi-printer"></i> Cetak Dokumen / Simpan PDF
+    </button>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="closePreviewWindow()">
+        <i class="bi bi-x-lg"></i> Tutup
+    </button>
+</div>
+
+<div class="a4-wrapper hide-ttd-peserta" id="previewStandaloneContainer">
+    <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+        <i class="bi bi-arrow-repeat spin" style="font-size: 2rem;"></i><br><br>Memuat dokumen cetak A4...
+    </div>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+
+<script>
+onDocumentReady(function() {
+    var serverType = (new URLSearchParams(window.location.search).get("type") || "");
+    var serverId = (new URLSearchParams(window.location.search).get("id") || "");
+    var urlParams = new URLSearchParams(window.location.search);
+    var type = serverType || urlParams.get('type') || 'absensi';
+    var id = serverId || urlParams.get('id');
+
+    // Fast Single-Document RPC with full images & detail
+    google.script.run
+        .withSuccessHandler(function(res) {
+            if (res && res.success && res.document) {
+                window.AppStore.data = {
+                    settings: res.settings || {},
+                    templates: res.templates || [],
+                    absensi: (type === 'absensi') ? [res.document] : [],
+                    berita_acara: (type === 'berita-acara' || type === 'berita_acara') ? [res.document] : []
+                };
+                renderDocument(type, id);
+            } else {
+                window.AppStore.loadInitialData(function(data) {
+                    renderDocument(type, id);
+                });
+            }
+        })
+        .withFailureHandler(function() {
+            window.AppStore.loadInitialData(function(data) {
+                renderDocument(type, id);
+            });
+        })
+        .apiGetDocumentDetail(type, id);
+});
+
+function formatIndoDate(dateStr) {
+    if (!dateStr) return '-';
+    var d = null;
+    if (typeof dateStr === 'string') {
+        var m = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) {
+            d = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+        } else {
+            d = new Date(dateStr);
+        }
+    } else if (dateStr instanceof Date) {
+        d = dateStr;
+    }
+    if (!d || isNaN(d.getTime())) return String(dateStr);
+    var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var dayName = days[d.getDay()] || '';
+    var monthName = months[d.getMonth()] || '';
+    return dayName + ', ' + d.getDate() + ' ' + monthName + ' ' + d.getFullYear();
+}
+
+function formatTimeStr(val) {
+    if (!val) return '';
+    var s = String(val).trim();
+    var m = s.match(/(\d{1,2}):(\d{2})/);
+    if (m) {
+        return (m[1].length === 1 ? '0' + m[1] : m[1]) + ':' + m[2];
+    }
+    return s;
+}
+
+function renderDocument(type, id) {
+    var container = document.getElementById('previewStandaloneContainer');
+    var settings = (window.AppStore.data && window.AppStore.data.settings) || {};
+    var mode = settings.kop_mode || 'image';
+    var bannerFallback = settings.kop_header || settings.kop_image_path || '';
+    var bannerUrl = (settings.kop_base64 && String(settings.kop_base64).indexOf('data:image/') === 0) ? settings.kop_base64 : bannerFallback;
+    var logoFallback = settings.school_logo || settings.logo_path || '';
+    var logoUrl = (settings.logo_base64 && String(settings.logo_base64).indexOf('data:image/') === 0) ? settings.logo_base64 : logoFallback;
+
+    var kopHtml = '';
+    if (mode !== 'text' && bannerUrl) {
+        kopHtml = '<div class="kop-surat-banner" style="text-align: center; margin-bottom: 12px;">' +
+            '<img referrerpolicy="no-referrer" src="' + bannerUrl + '" data-fallback="' + bannerFallback + '" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;}" alt="Kop Surat" style="width: 100%; max-height: 110px; object-fit: contain; display: block; margin: 0 auto;">' +
+            '</div>';
+    } else {
+        kopHtml = '<div class="kop-surat">' +
+            (logoUrl ? '<div class="kop-logo"><img referrerpolicy="no-referrer" src="' + logoUrl + '" data-fallback="' + logoFallback + '" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;}"></div>' : '') +
+            '<div class="kop-text">' +
+            '<div class="kop-line-1">' + (settings.kop_baris_1 || 'PEMERINTAH PROVINSI FYJ') + '</div>' +
+            '<div class="kop-line-2">' + (settings.kop_baris_2 || 'DINAS PENDIDIKAN KEPEMUDAAN DAN OLAHRAGA') + '</div>' +
+            '<div class="kop-line-3">' + (settings.kop_baris_3 || 'SMK NEGERI FYJ Channel') + '</div>' +
+            '<div class="kop-contact">' + (settings.kop_telepon || '') + (settings.kop_website ? ' &bull; ' + settings.kop_website : '') + '</div>' +
+            '</div></div>';
+    }
+
+    if (type === 'absensi') {
+        var rec = (window.AppStore.data.absensi || []).find(function(a) { return String(a.id) === String(id); });
+        if (!rec) {
+            container.innerHTML = '<div class="alert alert-danger" style="margin-top: 3rem;">Berkas Daftar Hadir tidak ditemukan.</div>';
+            return;
+        }
+
+        var students = [];
+        try {
+            students = typeof rec.data_siswa === 'string' ? JSON.parse(rec.data_siswa) : rec.data_siswa;
+        } catch (e) {}
+
+        var rowsHtml = '';
+        students.forEach(function(s, idx) {
+            var num = idx + 1;
+            var sign = (num % 2 === 1) ? num + '. .............' : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + num + '. .............';
+            rowsHtml += '<tr>' +
+                '<td style="text-align: center; padding: 4px;">' + num + '</td>' +
+                '<td style="text-align: center; padding: 4px;">' + (s.nis || '-') + '</td>' +
+                '<td style="padding: 4px;">' + s.nama + '</td>' +
+                '<td style="text-align: center; padding: 4px;">' + s.status + '</td>' +
+                '<td style="padding: 4px; font-size: 8.5pt;" class="col-ttd-peserta">' + sign + '</td>' +
+                '</tr>';
+        });
+
+        var hariTanggalStr = formatIndoDate(rec.tanggal_ujian);
+        var jamMulaiStr = formatTimeStr(rec.jam_mulai);
+        var jamSelesaiStr = formatTimeStr(rec.jam_selesai);
+        var waktuStr = (jamMulaiStr && jamSelesaiStr) 
+            ? (jamMulaiStr + ' - ' + jamSelesaiStr + ' WITA (Sesi ' + (rec.sesi || '1') + ')')
+            : ('Sesi ' + (rec.sesi || '1'));
+        var ruangStr = rec.ruang || '-';
+
+        var signImg1 = rec.ttd_pengawas_1 ? '<img src="' + rec.ttd_pengawas_1 + '" style="max-height: 60px; max-width: 150px;">' : '';
+        var signImg2 = rec.ttd_pengawas_2 ? '<img src="' + rec.ttd_pengawas_2 + '" style="max-height: 60px; max-width: 150px;">' : '';
+
+        var densityCls = (students.length > 38) ? 'dh-fit-multipage' : (students.length > 28 ? 'dh-fit-compact' : 'dh-fit-normal');
+        var html = '<div class="a4-page ' + densityCls + '">' +
+            kopHtml +
+            '<div style="text-align: center; margin-bottom: 12px;">' +
+            '<h2 style="font-size: 13pt; font-weight: bold; margin: 0; text-transform: uppercase;">DAFTAR HADIR PESERTA</h2>' +
+            '<h3 style="font-size: 11pt; font-weight: bold; margin: 2px 0 0 0; text-transform: uppercase;">' + (rec.nama_ujian || 'SUMATIF AKHIR SEMESTER').toUpperCase() + '</h3>' +
+            '<div style="font-size: 11pt; font-weight: bold; text-transform: uppercase;">TAHUN AJARAN ' + (rec.tahun_ajaran || '2026/2027') + '</div>' +
+            '</div>' +
+            '<table style="width: 100%; font-size: 10pt; margin-bottom: 10px; border-collapse: collapse;">' +
+            '<tr>' +
+            '<td style="width: 18%; font-weight: bold;">Mata Pelajaran</td>' +
+            '<td style="width: 2%;">:</td>' +
+            '<td style="width: 40%; font-weight: bold;">' + (rec.mata_pelajaran || '-') + '</td>' +
+            '<td style="width: 15%; font-weight: bold;">Hari / Tanggal</td>' +
+            '<td style="width: 2%;">:</td>' +
+            '<td style="width: 23%;">' + hariTanggalStr + '</td>' +
+            '</tr>' +
+            '<tr>' +
+            '<td style="font-weight: bold;">Kelas</td>' +
+            '<td>:</td>' +
+            '<td style="font-weight: bold;">' + (rec.nama_kelas || '-') + '</td>' +
+            '<td style="font-weight: bold;">Waktu / Sesi</td>' +
+            '<td>:</td>' +
+            '<td>' + waktuStr + '</td>' +
+            '</tr>' +
+            '<tr>' +
+            '<td style="font-weight: bold;">Ruang Ujian</td>' +
+            '<td>:</td>' +
+            '<td>' + ruangStr + '</td>' +
+            '<td></td><td></td><td></td>' +
+            '</tr>' +
+            '</table>' +
+            '<table class="table-preview-a4" style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 12px;" border="1">' +
+            '<thead><tr style="background:#f1f5f9; text-align:center;"><th style="width:32px; padding: 4px;">No</th><th style="width:80px; padding: 4px;">NIS</th><th style="padding: 4px; text-align: left;">Nama Siswa</th><th style="width:75px; padding: 4px;">Kehadiran</th><th style="width:100px; padding: 4px;" class="col-ttd-peserta">Tanda Tangan</th></tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+            '</table>' +
+            '<!-- WRAPPER REKAPITULASI & TTD PENGAWAS (Pencegah TTD Terpotong) -->' +
+            '<div class="rekap-ttd-wrapper" style="page-break-inside: avoid; break-inside: avoid; margin-top: 10px;">' +
+            '<table style="width: 100%; font-size: 9.5pt; border-collapse: collapse; margin-bottom: 12px;" border="1">' +
+            '<tr style="background: #f8fafc; font-weight: bold; text-align: center;">' +
+            '<td style="padding: 4px;">Hadir (H)</td>' +
+            '<td style="padding: 4px;">Dispensasi (D)</td>' +
+            '<td style="padding: 4px;">Izin (I)</td>' +
+            '<td style="padding: 4px;">Sakit (S)</td>' +
+            '<td style="padding: 4px;">Tidak Hadir (A)</td>' +
+            '<td style="padding: 4px; background: #e2e8f0;">Total Peserta</td>' +
+            '</tr>' +
+            '<tr style="text-align: center; font-weight: bold;">' +
+            '<td style="padding: 4px;">' + (rec.peserta_hadir || 0) + '</td>' +
+            '<td style="padding: 4px;">' + (rec.peserta_dispensasi || 0) + '</td>' +
+            '<td style="padding: 4px;">' + (rec.peserta_izin || 0) + '</td>' +
+            '<td style="padding: 4px;">' + (rec.peserta_sakit || 0) + '</td>' +
+            '<td style="padding: 4px;">' + (rec.peserta_tidak_hadir || 0) + '</td>' +
+            '<td style="padding: 4px; background: #f1f5f9;">' + (rec.total_peserta || 0) + '</td>' +
+            '</tr>' +
+            '</table>' +
+            (function() {
+                var hasP2 = !!(rec.nama_pengawas_2 && rec.nama_pengawas_2.trim() && rec.nama_pengawas_2.trim() !== '-');
+                if (hasP2) {
+                    return '<div style="display: flex; justify-content: space-between; font-size: 10pt; margin-top: 10px; page-break-inside: avoid; break-inside: avoid;">' +
+                        '<div style="width: 45%; text-align: center;"><div>Pengawas 1,</div><div style="height: 58px; display: flex; align-items: center; justify-content: center;">' + signImg1 + '</div><div style="font-weight: bold;">' + (rec.nama_pengawas_1 || '( ........................................ )') + '</div><div style="font-size: 8.5pt;">NIP. ' + (rec.nip_pengawas_1 || '-') + '</div></div>' +
+                        '<div style="width: 45%; text-align: center;"><div>Pengawas 2,</div><div style="height: 58px; display: flex; align-items: center; justify-content: center;">' + signImg2 + '</div><div style="font-weight: bold;">' + rec.nama_pengawas_2 + '</div><div style="font-size: 8.5pt;">NIP. ' + (rec.nip_pengawas_2 || '-') + '</div></div>' +
+                        '</div>';
+                } else {
+                    return '<div style="display: flex; justify-content: flex-end; font-size: 10pt; margin-top: 10px; page-break-inside: avoid; break-inside: avoid;">' +
+                        '<div style="width: 45%; text-align: center;"><div>Pengawas,</div><div style="height: 58px; display: flex; align-items: center; justify-content: center;">' + signImg1 + '</div><div style="font-weight: bold;">' + (rec.nama_pengawas_1 || '( ........................................ )') + '</div><div style="font-size: 8.5pt;">NIP. ' + (rec.nip_pengawas_1 || '-') + '</div></div>' +
+                        '</div>';
+                }
+            })() +
+            '</div>' + // end .rekap-ttd-wrapper
+            '</div>';
+
+        container.innerHTML = html;
+        var btnTtd = document.getElementById('btnToggleTtdArsip');
+        if (btnTtd) btnTtd.style.display = 'inline-flex';
+
+    } else {
+        var btnTtd = document.getElementById('btnToggleTtdArsip');
+        if (btnTtd) btnTtd.style.display = 'none';
+
+        // Berita Acara (2 Halaman)
+        var recBA = (window.AppStore.data.berita_acara || []).find(function(b) { return String(b.id) === String(id); });
+        if (!recBA) {
+            container.innerHTML = '<div class="alert alert-danger" style="margin-top: 3rem;">Berkas Berita Acara tidak ditemukan.</div>';
+            return;
+        }
+
+        var photos = [];
+        try {
+            photos = typeof recBA.foto_dokumentasi === 'string' ? JSON.parse(recBA.foto_dokumentasi) : recBA.foto_dokumentasi;
+        } catch (e) {}
+
+        var signImg1 = recBA.ttd_pengawas_1 ? '<img src="' + recBA.ttd_pengawas_1 + '" style="max-height: 55px;">' : '';
+        var signImg2 = recBA.ttd_pengawas_2 ? '<img src="' + recBA.ttd_pengawas_2 + '" style="max-height: 55px;">' : '';
+
+        var activeTpl = (window.AppStore.data.templates || []).find(function(t) { return String(t.id) === String(recBA.template_id); }) || (window.AppStore.data.templates || [])[0];
+        var schoolName = settings.nama_sekolah || 'SMK NEGERI FYJ Channel';
+        var redaksi = '';
+        if (activeTpl && activeTpl.redaksi_isi) {
+            var tplVars = {
+                'hari': '-',
+                'tanggal': recBA.tanggal_ujian || '-',
+                'tanggal_teks': recBA.tanggal_ujian || '-',
+                'bulan': '-',
+                'tahun': recBA.tahun_ajaran ? recBA.tahun_ajaran.split('/')[0] : '2026',
+                'tahun_teks': '',
+                'nama_ujian': recBA.nama_ujian,
+                'tahun_ajaran': recBA.tahun_ajaran,
+                'sekolah': schoolName,
+                'kelas': recBA.nama_kelas,
+                'mata_pelajaran': recBA.mata_pelajaran,
+                'ruang': recBA.ruang,
+                'jam_mulai': formatTimeStr(recBA.jam_mulai),
+                'jam_selesai': formatTimeStr(recBA.jam_selesai),
+                'peserta_seharusnya': recBA.peserta_seharusnya,
+                'peserta_hadir': recBA.peserta_hadir,
+                'peserta_tidak_hadir': recBA.peserta_tidak_hadir,
+                'blangko_berita_acara': recBA.blangko_berita_acara || 1,
+                'blangko_daftar_hadir': recBA.blangko_daftar_hadir || 1,
+                'catatan_pelaksanaan': recBA.catatan_pelaksanaan || 'Nihil'
+            };
+            if (recBA.tanggal_ujian) {
+                var d = new Date(recBA.tanggal_ujian);
+                var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                tplVars.hari = days[d.getDay()] || '-';
+                tplVars.tanggal = d.getDate();
+                tplVars.tanggal_teks = d.getDate();
+                tplVars.bulan = months[d.getMonth()] || '-';
+                tplVars.tahun = d.getFullYear();
+            }
+            var rendered = activeTpl.redaksi_isi;
+            for (var vk in tplVars) {
+                var rx = new RegExp('\\[' + vk + '\\]', 'gi');
+                rendered = rendered.replace(rx, tplVars[vk]);
+            }
+            rendered = String(rendered)
+                .replace(/<p[^>]*>\s*Yang membuat berita acara\s*:\s*<\/p>/gi, '')
+                .replace(/\s*\([^)]*\[tanggal_teks\][^)]*\)/gi, '')
+                .replace(/\s*\([^)]*\[tahun_teks\][^)]*\)/gi, '')
+                .replace(/(tanggal\s*<strong>\d+<\/strong>)\s*\([^)]*\)/gi, '$1')
+                .replace(/(tahun\s*<strong>\d+<\/strong>)\s*\([^)]*\)/gi, '$1')
+                .replace(/&nbsp;\s*:/g, ':')
+                .replace(/&nbsp;\s+bulan/g, ' bulan')
+                .trim();
+            redaksi = rendered;
+        } else {
+            redaksi = '<p>Pada hari ini, tanggal <strong>' + formatIndoDate(recBA.tanggal_ujian) + '</strong>:</p>' +
+                '<ol style="margin-top: 6px; margin-bottom: 12px; padding-left: 20px;">' +
+                '<li style="margin-bottom: 8px;">Telah diselenggarakan <strong>' + recBA.nama_ujian + '</strong> Tahun Ajaran <strong>' + recBA.tahun_ajaran + '</strong> dari pukul <strong>' + formatTimeStr(recBA.jam_mulai) + '</strong> sampai dengan pukul <strong>' + formatTimeStr(recBA.jam_selesai) + '</strong> WITA.' +
+                '<ul style="margin-top: 4px; margin-bottom: 6px; margin-left: 18px; list-style-type: disc;">' +
+                '<li>Pada Sekolah: <strong>' + schoolName + '</strong></li>' +
+                '<li>Kelas: <strong>' + recBA.nama_kelas + '</strong></li>' +
+                '<li>Mata Pelajaran: <strong>' + recBA.mata_pelajaran + '</strong></li>' +
+                '<li>Ruang: <strong>' + recBA.ruang + '</strong></li>' +
+                '<li>Jumlah Peserta Seharusnya: <strong>' + recBA.peserta_seharusnya + '</strong> orang</li>' +
+                '<li>Jumlah Peserta yang Tidak Hadir: <strong>' + recBA.peserta_tidak_hadir + '</strong> orang</li>' +
+                '<li>Jumlah Peserta yang Hadir: <strong>' + recBA.peserta_hadir + '</strong> orang</li>' +
+                '</ul>' +
+                '</li>' +
+                '<li style="margin-bottom: 8px;">Telah mengisi lembar blangko berita acara sebanyak <strong>' + (recBA.blangko_berita_acara || 1) + '</strong> eksemplar dan blangko daftar hadir sebanyak <strong>' + (recBA.blangko_daftar_hadir || 1) + '</strong> eksemplar, untuk Mata Pelajaran <strong>' + recBA.mata_pelajaran + '</strong> di ruang <strong>' + recBA.ruang + '</strong> dan kelas <strong>' + recBA.nama_kelas + '</strong> dengan disaksikan oleh para peserta.</li>' +
+                '<li style="margin-bottom: 8px;">Catatan selama pelaksanaan ujian:<br><em>' + (recBA.catatan_pelaksanaan || 'Nihil') + '</em></li>' +
+                '</ol>' +
+                '<p style="margin-top: 15px;">Demikian Berita Acara ini dibuat dengan sesungguhnya.</p>';
+        }
+
+        var photosHtml = '';
+        for (var p = 0; p < 4; p++) {
+            if (photos[p]) {
+                photosHtml += '<div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px; text-align: center; height: 162px; background: #ffffff;">' +
+                    '<img src="' + photos[p] + '" style="width: 100%; height: 132px; object-fit: cover; border-radius: 4px;">' +
+                    '<div style="font-size: 8.5pt; color: #475569; margin-top: 4px; font-weight: 600;">Dokumentasi ' + (p + 1) + '</div>' +
+                    '</div>';
+            } else {
+                photosHtml += '<div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 162px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;">' +
+                    '<span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi ' + (p + 1) + '</span>' +
+                    '</div>';
+            }
+        }
+
+        var html = '<!-- HALAMAN 1 -->' +
+            '<div class="a4-page">' +
+            kopHtml +
+            '<div style="text-align: center; margin-bottom: 14px;">' +
+            '<h2 style="font-size: 13pt; font-weight: bold; margin: 0; text-transform: uppercase;">BERITA ACARA</h2>' +
+            '<h3 style="font-size: 11pt; font-weight: bold; margin: 2px 0 0 0; text-transform: uppercase;">' + (recBA.nama_ujian || 'PENYELENGGARAAN SUMATIF AKHIR SEMESTER').toUpperCase() + '</h3>' +
+            '<div style="font-size: 11pt; font-weight: bold; text-transform: uppercase;">TAHUN AJARAN ' + (recBA.tahun_ajaran || '2026/2027') + '</div>' +
+            '</div>' +
+            '<div style="font-size: 11pt; line-height: 1.5; text-align: justify; margin-bottom: 20px;">' + redaksi + '</div>' +
+            '<div style="text-align: center; margin-top: 20px; font-size: 11pt;"><div>Yang membuat berita acara :</div></div>' +
+            (function() {
+                var hasP2 = !!(recBA.nama_pengawas_2 && recBA.nama_pengawas_2.trim() && recBA.nama_pengawas_2.trim() !== '-');
+                if (hasP2) {
+                    return '<div style="display: flex; justify-content: space-between; font-size: 10.5pt; margin-top: 15px;">' +
+                        '<div style="width: 45%; text-align: center;"><div>Pengawas 1,</div><div style="height: 60px; display: flex; align-items: center; justify-content: center;">' + signImg1 + '</div><div style="font-weight: bold;">' + (recBA.nama_pengawas_1 || '( ........................................ )') + '</div><div style="font-size: 9pt;">NIP. ' + (recBA.nip_pengawas_1 || '-') + '</div></div>' +
+                        '<div style="width: 45%; text-align: center;"><div>Pengawas 2,</div><div style="height: 60px; display: flex; align-items: center; justify-content: center;">' + signImg2 + '</div><div style="font-weight: bold;">' + recBA.nama_pengawas_2 + '</div><div style="font-size: 9pt;">NIP. ' + (recBA.nip_pengawas_2 || '-') + '</div></div>' +
+                        '</div>';
+                } else {
+                    return '<div style="display: flex; justify-content: flex-end; font-size: 10.5pt; margin-top: 15px;">' +
+                        '<div style="width: 45%; text-align: center;"><div>Pengawas,</div><div style="height: 60px; display: flex; align-items: center; justify-content: center;">' + signImg1 + '</div><div style="font-weight: bold;">' + (recBA.nama_pengawas_1 || '( ........................................ )') + '</div><div style="font-size: 9pt;">NIP. ' + (recBA.nip_pengawas_1 || '-') + '</div></div>' +
+                        '</div>';
+                }
+            })() +
+            '</div>' +
+
+            '<!-- HALAMAN 2 -->' +
+            '<div class="a4-page a4-page-break-before">' +
+            kopHtml +
+            '<div style="text-align: center; margin-bottom: 12px;">' +
+            '<h2 style="font-size: 12pt; font-weight: bold; margin: 0; text-transform: uppercase;">LAMPIRAN BUKTI DOKUMENTASI PELAKSANAAN UJIAN</h2>' +
+            '<div style="font-size: 10pt; color: #475569; margin-top: 3px;">Foto Bukti Pengawasan & Kegiatan Ruangan Ujian</div>' +
+            '</div>' +
+            '<table style="width: 100%; font-size: 10pt; margin-bottom: 12px; border-collapse: collapse;">' +
+            '<tr><td style="width:20%; font-weight:bold;">Mata Pelajaran</td><td style="width:2%;">:</td><td style="width:38%; font-weight:bold;">' + (recBA.mata_pelajaran || '-') + '</td><td style="width:15%; font-weight:bold;">Tanggal</td><td style="width:2%;">:</td><td style="width:25%;">' + formatIndoDate(recBA.tanggal_ujian) + '</td></tr>' +
+            '<tr><td style="font-weight:bold;">Kelas</td><td>:</td><td style="font-weight:bold;">' + (recBA.nama_kelas || '-') + '</td><td style="font-weight:bold;">Ruang</td><td>:</td><td>' + (recBA.ruang || '-') + '</td></tr>' +
+            '</table>' +
+            '<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px;">' + photosHtml + '</div>' +
+            (function() {
+                var hasP2 = !!(recBA.nama_pengawas_2 && recBA.nama_pengawas_2.trim() && recBA.nama_pengawas_2.trim() !== '-');
+                if (hasP2) {
+                    return '<div style="display: flex; justify-content: space-between; font-size: 10pt; margin-top: 14px;">' +
+                        '<div style="width: 45%; text-align: center;"><div>Pengawas 1,</div><div style="height: 55px; display: flex; align-items: center; justify-content: center;">' + signImg1 + '</div><div style="font-weight: bold;">' + (recBA.nama_pengawas_1 || '( ........................................ )') + '</div></div>' +
+                        '<div style="width: 45%; text-align: center;"><div>Pengawas 2,</div><div style="height: 55px; display: flex; align-items: center; justify-content: center;">' + signImg2 + '</div><div style="font-weight: bold;">' + recBA.nama_pengawas_2 + '</div></div>' +
+                        '</div>';
+                } else {
+                    return '<div style="display: flex; justify-content: flex-end; font-size: 10pt; margin-top: 14px;">' +
+                        '<div style="width: 45%; text-align: center;"><div>Pengawas,</div><div style="height: 55px; display: flex; align-items: center; justify-content: center;">' + signImg1 + '</div><div style="font-weight: bold;">' + (recBA.nama_pengawas_1 || '( ........................................ )') + '</div></div>' +
+                        '</div>';
+                }
+            })() +
+            '</div>';
+
+        container.innerHTML = html;
+    }
+}
+
+var isTtdVisible = false;
+function toggleTtdColumn() {
+    isTtdVisible = !isTtdVisible;
+    var container = document.getElementById('previewStandaloneContainer');
+    if (container) {
+        if (!isTtdVisible) {
+            container.classList.add('hide-ttd-peserta');
+        } else {
+            container.classList.remove('hide-ttd-peserta');
+        }
+    }
+    var lbl = document.getElementById('lblToggleTtdArsip');
+    if (lbl) lbl.textContent = isTtdVisible ? 'Sembunyikan Kolom TTD' : 'Tampilkan Kolom TTD';
+    var icn = document.getElementById('icnToggleTtdArsip');
+    if (icn) icn.className = isTtdVisible ? 'bi bi-pen-fill' : 'bi bi-pen';
+    var btn = document.getElementById('btnToggleTtdArsip');
+    if (btn) {
+        if (isTtdVisible) {
+            btn.classList.remove('btn-secondary');
+            btn.classList.add('btn-primary');
+        } else {
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-secondary');
+        }
+    }
+}
+
+function closePreviewWindow() {
+    try {
+        if (window.opener && !window.opener.closed) {
+            window.close();
+            return;
+        }
+    } catch (e) {}
+
+    try {
+        window.close();
+    } catch (e) {}
+
+    setTimeout(function() {
+        if (window.history.length > 1) {
+            window.history.back();
+        } else {
+            if (typeof navigateTo === 'function') {
+                navigateTo('arsip');
+            } else {
+                window.location.href = (typeof buildPageHref === 'function') ? buildPageHref('arsip') : 'arsip.html';
+            }
+        }
+    }, 120);
+}
+</script>
+</body>
+</html>

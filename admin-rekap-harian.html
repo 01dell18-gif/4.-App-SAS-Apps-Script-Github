@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rekap Kehadiran Harian per Tingkat - SMK NEGERI FYJ CHANNEL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+    <style>
+        .harian-header-wrap {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .harian-title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+        }
+        .harian-title-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: #eef2ff;
+            color: #4f46e5;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+        .harian-subtitle {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+        .btn-excel-solid {
+            background: #10b981;
+            color: #ffffff;
+            border: 1px solid #059669;
+            font-weight: 600;
+        }
+        .btn-excel-solid:hover {
+            background: #059669;
+            color: #ffffff;
+        }
+        .recorded-dates-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .recorded-dates-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #334155;
+        }
+        .date-pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .date-pill-btn:hover {
+            border-color: #2563eb;
+            color: #2563eb;
+        }
+        .date-pill-btn.active {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+        }
+        .harian-filter-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.9rem 1rem;
+            margin-bottom: 1.15rem;
+            display: grid;
+            grid-template-columns: 155px 155px 175px 1.25fr 1fr auto;
+            gap: 0.75rem;
+            align-items: end;
+        }
+        .harian-filter-field label {
+            display: block;
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 0.35rem;
+        }
+        .harian-filter-actions {
+            display: flex;
+            gap: 0.45rem;
+            align-items: center;
+        }
+        .harian-stats-7 {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        .harian-stat-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.85rem 0.65rem;
+            text-align: center;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            border-top-width: 3px;
+            border-top-style: solid;
+        }
+        .harian-stat-title {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .harian-stat-num {
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin: 0.25rem 0 0.15rem 0;
+            line-height: 1.1;
+        }
+        .harian-stat-sub {
+            font-size: 0.7rem;
+            color: #64748b;
+        }
+        .harian-group-banner {
+            background: #eff6ff;
+            border-bottom: 1px solid #dbeafe;
+            padding: 0.72rem 1rem;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #1d4ed8;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+        .harian-empty-box {
+            padding: 2.75rem 1rem;
+            text-align: center;
+            color: #64748b;
+        }
+        .harian-empty-smiley {
+            width: 44px;
+            height: 44px;
+            border-radius: 999px;
+            border: 2.5px solid #10b981;
+            color: #10b981;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.45rem;
+            margin-bottom: 0.75rem;
+        }
+        .status-pill-h { background: #dcfce7; color: #15803d; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+        .status-pill-s { background: #ffedd5; color: #c2410c; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+        .status-pill-i { background: #fef9c3; color: #a16207; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+        .status-pill-d { background: #e0f2fe; color: #0369a1; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+        .status-pill-a { background: #fee2e2; color: #b91c1c; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+
+        .harian-table-card {
+            overflow: hidden;
+        }
+        .harian-print-header,
+        .harian-print-footer {
+            display: none;
+        }
+
+        @media (max-width: 1120px) {
+            .harian-filter-card {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+            .harian-stats-7 {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 768px) {
+            .harian-filter-card {
+                grid-template-columns: 1fr;
+            }
+            .harian-stats-7 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.5rem;
+            }
+            .harian-stat-num {
+                font-size: 1.25rem;
+            }
+        }
+
+        @media print {
+            @page {
+                margin: 10mm;
+            }
+            html, body {
+                height: auto !important;
+                min-height: 0 !important;
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            header, footer, nav, .navbar, .admin-navbar, .sidebar, .admin-sidebar, .admin-sidebar-backdrop, .admin-bottom-nav, #adminBottomNav, .sidebar-overlay, .no-print, .recorded-dates-bar, .harian-filter-card {
+                display: none !important;
+            }
+            .admin-sidebar-layout, .admin-main {
+                display: block !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                overflow: visible !important;
+                animation: none !important;
+                transform: none !important;
+                background: #ffffff !important;
+            }
+            .card, .harian-table-card, .table-responsive {
+                display: block !important;
+                overflow: visible !important;
+                height: auto !important;
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .harian-print-header {
+                display: block !important;
+                text-align: center;
+                border-bottom: 2px solid #0f172a;
+                padding-bottom: 6px;
+                margin-bottom: 10px;
+            }
+            .harian-stats-7 {
+                grid-template-columns: repeat(7, 1fr) !important;
+                gap: 4px !important;
+                margin-bottom: 8px !important;
+            }
+            .harian-stat-card {
+                padding: 4px 3px !important;
+                border-radius: 4px !important;
+                box-shadow: none !important;
+            }
+            .harian-stat-num {
+                font-size: 10.5pt !important;
+            }
+            .harian-group-banner {
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+                border: 1px solid #bfdbfe !important;
+                border-bottom: none !important;
+                padding: 5px 8px !important;
+                font-size: 8.5pt !important;
+            }
+            .table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 8.2pt !important;
+                page-break-inside: auto !important;
+            }
+            .table thead {
+                display: table-header-group !important;
+            }
+            .table tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            .table th, .table td {
+                border: 1px solid #334155 !important;
+                padding: 3.5px 5px !important;
+                vertical-align: middle !important;
+            }
+            .harian-print-footer {
+                display: block !important;
+                text-align: right !important;
+                margin-top: 14px !important;
+                page-break-before: avoid !important;
+                break-before: avoid !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            .harian-sign-box {
+                display: inline-block !important;
+                width: 230px;
+                text-align: center;
+                font-size: 9.5pt;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+        }
+        </style>
+        <style id="dynamicHarianPrintPage"></style>
+</head>
+<body data-page="rekap-harian">
+<div id="appHeaderMount"></div>
+
+<div class="admin-sidebar-layout">
+    <div id="appSidebarMount"></div>
+    <main class="admin-main">
+        <!-- Header Bar -->
+        <div class="harian-header-wrap no-print">
+            <div>
+                <div class="harian-title-row">
+                    <span class="harian-title-icon"><i class="bi bi-calendar2-week"></i></span>
+                    <h1 style="font-size: 1.4rem; font-weight: 800; color: var(--text-heading); margin: 0;">Rekap Kehadiran Harian per Tingkat</h1>
+                </div>
+                <div class="harian-subtitle">
+                    SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN 2026/2027 &bull; Pantau siswa yang tidak hadir pada seluruh kelas tingkat yang sama.
+                </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                <select id="selectPrintOrientation" class="form-select form-select-sm" style="width: auto; font-size: 0.8rem;" onchange="applyPrintOrientationRule()" title="Pilih orientasi kertas cetak A4">
+                    <option value="auto">Orientasi: Pilih di Printer</option>
+                    <option value="portrait">A4 Portrait</option>
+                    <option value="landscape">A4 Landscape</option>
+                </select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="printHarianDoc()">
+                    <i class="bi bi-printer"></i> Cetak Dokumen (A4)
+                </button>
+                <button type="button" class="btn btn-excel-solid btn-sm" onclick="exportHarianExcel()">
+                    <i class="bi bi-file-earmark-excel"></i> Ekspor Excel
+                </button>
+            </div>
+        </div>
+
+        <!-- Tanggal Ujian Terdata Pills -->
+        <div class="recorded-dates-bar no-print">
+            <span class="recorded-dates-label">Tanggal Ujian Terdata:</span>
+            <div id="recordedDatesPills" style="display: flex; flex-wrap: wrap; gap: 0.45rem;"></div>
+        </div>
+
+        <!-- Filter Bar 5 Kolom -->
+        <div class="harian-filter-card no-print">
+            <div class="harian-filter-field">
+                <label><i class="bi bi-calendar-event"></i> Tanggal Ujian</label>
+                <input type="date" id="filterTanggal" class="form-control form-control-sm" onchange="onFilterDateOrTingkatChanged()">
+            </div>
+            <div class="harian-filter-field">
+                <label><i class="bi bi-mortarboard"></i> Tingkat Kelas</label>
+                <select id="filterTingkat" class="form-select form-select-sm" onchange="onFilterTingkatChanged()">
+                    <option value="">-- Semua Tingkat --</option>
+                </select>
+            </div>
+            <div class="harian-filter-field">
+                <label><i class="bi bi-door-open"></i> Kelas</label>
+                <select id="filterKelas" class="form-select form-select-sm" onchange="applyHarianFilter()">
+                    <option value="">-- Semua Kelas --</option>
+                </select>
+            </div>
+            <div class="harian-filter-field">
+                <label><i class="bi bi-funnel"></i> Status Tampil</label>
+                <select id="filterStatusTampil" class="form-select form-select-sm" onchange="applyHarianFilter()">
+                    <option value="tidak_hadir">&#10060; Hanya yang Tidak Hadir (S, I, D, A)</option>
+                    <option value="semua">Semua Siswa (H, S, I, D, A)</option>
+                    <option value="H">Hanya Hadir (H)</option>
+                    <option value="S">Hanya Sakit (S)</option>
+                    <option value="I">Hanya Izin (I)</option>
+                    <option value="D">Hanya Dispensasi (D)</option>
+                    <option value="A">Hanya Alpha / Tanpa Ket (A)</option>
+                </select>
+            </div>
+            <div class="harian-filter-field">
+                <label><i class="bi bi-book"></i> Mata Pelajaran</label>
+                <select id="filterMapel" class="form-select form-select-sm" onchange="applyHarianFilter()">
+                    <option value="">-- Semua Mapel --</option>
+                </select>
+            </div>
+            <div class="harian-filter-actions">
+                <button type="button" class="btn btn-primary btn-sm" onclick="applyHarianFilter()">
+                    <i class="bi bi-search"></i> Terapkan
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="refreshHarianFromDb()" title="Segarkan Data dari Database">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Header Khusus Cetak A4 -->
+        <div class="harian-print-header">
+            <div style="font-size: 13pt; font-weight: 800; text-transform: uppercase;">SMK NEGERI FYJ CHANNEL</div>
+            <div style="font-size: 11pt; font-weight: 700; margin-top: 2px;">REKAPITULASI KEHADIRAN HARIAN SISWA PER TINGKAT</div>
+            <div style="font-size: 9pt; color: #334155; margin-top: 3px;" id="printMetaLine">-</div>
+        </div>
+
+        <!-- 7 Stat Cards -->
+        <div class="harian-stats-7">
+            <div class="harian-stat-card" style="border-top-color: #2563eb;">
+                <div class="harian-stat-title">Total Peserta</div>
+                <div class="harian-stat-num" style="color: #1e293b;" id="statTotalPeserta">0</div>
+                <div class="harian-stat-sub" id="statKelasSesi">0 Kelas &bull; 0 Sesi</div>
+            </div>
+            <div class="harian-stat-card" style="border-top-color: #10b981;">
+                <div class="harian-stat-title">Hadir</div>
+                <div class="harian-stat-num" style="color: #059669;" id="statHadir">0</div>
+                <div class="harian-stat-sub" id="statPctHadir">0% Kehadiran</div>
+            </div>
+            <div class="harian-stat-card" style="border-top-color: #f97316;">
+                <div class="harian-stat-title">Sakit (S)</div>
+                <div class="harian-stat-num" style="color: #ea580c;" id="statSakit">0</div>
+                <div class="harian-stat-sub">Siswa Sakit</div>
+            </div>
+            <div class="harian-stat-card" style="border-top-color: #eab308;">
+                <div class="harian-stat-title">Izin (I)</div>
+                <div class="harian-stat-num" style="color: #ca8a04;" id="statIzin">0</div>
+                <div class="harian-stat-sub">Siswa Berizin</div>
+            </div>
+            <div class="harian-stat-card" style="border-top-color: #0ea5e9;">
+                <div class="harian-stat-title">Dispensasi (D)</div>
+                <div class="harian-stat-num" style="color: #0284c7;" id="statDispen">0</div>
+                <div class="harian-stat-sub">Tugas Sekolah</div>
+            </div>
+            <div class="harian-stat-card" style="border-top-color: #ef4444;">
+                <div class="harian-stat-title">Alpha / Tanpa Ket</div>
+                <div class="harian-stat-num" style="color: #dc2626;" id="statAlpha">0</div>
+                <div class="harian-stat-sub">Tidak Hadir</div>
+            </div>
+            <div class="harian-stat-card" style="border-top-color: #8b5cf6;">
+                <div class="harian-stat-title">Total Tidak Hadir</div>
+                <div class="harian-stat-num" style="color: #7c3aed;" id="statTotalTidakHadir">0</div>
+                <div class="harian-stat-sub" id="statPctTidakHadir">0% Ketidakhadiran</div>
+            </div>
+        </div>
+
+        <!-- Tabel Rekap Harian -->
+        <div class="card harian-table-card">
+            <div class="harian-group-banner" id="harianGroupBanner">
+                TINGKAT : SEMUA &bull; KELAS : SEMUA KELAS
+            </div>
+            <div class="table-responsive">
+                <table class="table" style="font-size: 0.84rem; margin-bottom: 0;">
+                    <thead>
+                        <tr>
+                            <th style="width: 45px;">NO</th>
+                            <th style="width: 110px;">NIS</th>
+                            <th>NAMA SISWA</th>
+                            <th>MATA PELAJARAN</th>
+                            <th style="width: 145px;">JAM / SESI</th>
+                            <th style="width: 110px;">RUANG</th>
+                            <th style="width: 130px; text-align: center;">STATUS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableHarianBody">
+                        <tr><td colspan="7" style="text-align: center; padding: 2.5rem; color: var(--text-muted);"><i class="bi bi-arrow-repeat spin"></i> Memuat data kehadiran harian...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer TTD Cetak A4 -->
+        <div class="harian-print-footer">
+            <div class="harian-sign-box">
+                <div>Denpasar, <span id="printSignDate">-</span></div>
+                <div style="margin-bottom: 44px;">Kepala Sekolah,</div>
+                <div style="font-weight: 700;">Drs. I Ketut Suardana, M.Pd.</div>
+                <div style="font-size: 8.5pt;">NIP. 19680315 199412 1 002</div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div id="appModalsMount"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+
+<script type="text/template" id="serverDataPayload">
+null
+</script>
+
+<script>
+var harianAbsensiList = [];
+var harianClasses = [];
+var harianMapels = [];
+var classLookupById = {};
+var currentExportRows = [];
+
+onDocumentReady(function() {
+    loadHarianInitialData();
+});
+
+function normalizeAttendanceStatusCode(raw) {
+    var s = String(raw === undefined || raw === null ? 'H' : raw).trim().toLowerCase();
+    if (!s || s === 'hadir' || s === 'h') return 'H';
+    if (s === 'sakit' || s === 's') return 'S';
+    if (s === 'izin' || s === 'i') return 'I';
+    if (s === 'dispensasi' || s === 'dispen' || s === 'd') return 'D';
+    if (s === 'tidak hadir' || s === 'alpha' || s === 'alpa' || s === 'a') return 'A';
+    return 'H';
+}
+
+function applyPrintOrientationRule() {
+    var styleEl = document.getElementById('dynamicHarianPrintPage');
+    var sel = document.getElementById('selectPrintOrientation');
+    if (!styleEl || !sel) return;
+    if (sel.value === 'portrait') {
+        styleEl.textContent = '@media print { @page { size: A4 portrait; margin: 10mm; } }';
+    } else if (sel.value === 'landscape') {
+        styleEl.textContent = '@media print { @page { size: A4 landscape; margin: 10mm; } }';
+    } else {
+        styleEl.textContent = '';
+    }
+}
+
+function printHarianDoc() {
+    applyPrintOrientationRule();
+    window.print();
+}
+
+function normalizeDateKey(val) {
+    if (!val) return '';
+    var s = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var d = new Date(s);
+    if (!isNaN(d.getTime())) {
+        var yyyy = d.getFullYear();
+        var mm = ('0' + (d.getMonth() + 1)).slice(-2);
+        var dd = ('0' + d.getDate()).slice(-2);
+        return yyyy + '-' + mm + '-' + dd;
+    }
+    return s;
+}
+
+function formatDatePillText(dateKey) {
+    if (!dateKey) return '-';
+    var parts = dateKey.split('-');
+    if (parts.length !== 3) return dateKey;
+    var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var mIdx = parseInt(parts[1], 10) - 1;
+    return parts[2] + ' ' + (months[mIdx] || parts[1]) + ' ' + parts[0];
+}
+
+function formatTimeShort(val) {
+    if (!val) return '-';
+    var str = String(val).trim();
+    if (str.indexOf('1899-') !== -1 || str.indexOf('T') !== -1) {
+        var d = new Date(str);
+        if (!isNaN(d.getTime())) {
+            return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+        }
+    }
+    return str.length >= 5 ? str.substring(0, 5) : str;
+}
+
+function inferTingkatFromName(namaKelas) {
+    var s = String(namaKelas || '').trim().toUpperCase();
+    var m = s.match(/^(XII|XI|X|12|11|10)\b/);
+    if (!m) return 'Lainnya';
+    var tk = m[1];
+    if (tk === '10') return 'X';
+    if (tk === '11') return 'XI';
+    if (tk === '12') return 'XII';
+    return tk;
+}
+
+function resolveTingkat(classId, namaKelas) {
+    var cls = classLookupById[String(classId || '')];
+    if (cls && cls.tingkat && String(cls.tingkat).trim()) {
+        return String(cls.tingkat).trim().toUpperCase();
+    }
+    return inferTingkatFromName(namaKelas);
+}
+
+function loadHarianInitialData() {
+    window.AppStore.loadInitialData(function(data) {
+        if (!data) return;
+        window.AppStore.data = data;
+        if (data.settings) {
+            var s = data.settings;
+            var printHdr = document.querySelector('.harian-print-header > div:first-child');
+            if (printHdr && s.nama_sekolah) printHdr.textContent = String(s.nama_sekolah).toUpperCase();
+            var signBox = document.querySelector('.harian-sign-box');
+            if (signBox) {
+                var divs = signBox.querySelectorAll('div');
+                if (divs[0] && s.tempat_cetak) {
+                    var dateSpan = document.getElementById('printSignDate');
+                    var dateText = dateSpan ? dateSpan.textContent : '-';
+                    divs[0].innerHTML = escapeHtml(s.tempat_cetak) + ', <span id="printSignDate">' + escapeHtml(dateText) + '</span>';
+                }
+                if (divs[2] && s.kepala_sekolah) divs[2].textContent = s.kepala_sekolah;
+                if (divs[3]) divs[3].textContent = 'NIP. ' + (s.nip_kepala_sekolah || '-');
+            }
+        }
+        ingestHarianDataset(data.absensi || [], data.classes || [], data.mapels || []);
+    });
+}
+
+function refreshHarianFromDb() {
+    google.script.run
+        .withSuccessHandler(function(res) {
+            if (res && res.success !== false) {
+                if (window.AppStore && window.AppStore.data) {
+                    window.AppStore.data.absensi = res.absensi || [];
+                    if (res.classes) window.AppStore.data.classes = res.classes;
+                }
+                ingestHarianDataset(res.absensi || [], res.classes || harianClasses, harianMapels);
+                showGlobalToast('Data kehadiran harian berhasil dimuat ulang.', 'success');
+            }
+        })
+        .withFailureHandler(function(err) {
+            showGlobalToast('Gagal menyegarkan data: ' + (err.message || err), 'danger');
+        })
+        .apiGetDHBAData(true);
+}
+
+function ingestHarianDataset(absensi, classes, mapels) {
+    harianAbsensiList = absensi || [];
+    harianClasses = classes || [];
+    harianMapels = mapels || [];
+    classLookupById = {};
+    harianClasses.forEach(function(c) {
+        classLookupById[String(c.id)] = c;
+    });
+
+    populateRecordedDatePills();
+    populateTingkatDropdown();
+    populateKelasDropdown();
+    populateMapelDropdown();
+    applyHarianFilter();
+}
+
+function populateRecordedDatePills() {
+    var datesMap = {};
+    harianAbsensiList.forEach(function(a) {
+        var dk = normalizeDateKey(a.tanggal_ujian);
+        if (dk) datesMap[dk] = true;
+    });
+
+    var dates = Object.keys(datesMap).sort().reverse();
+    var filterTglEl = document.getElementById('filterTanggal');
+    if (!filterTglEl.value) {
+        filterTglEl.value = dates.length > 0 ? dates[0] : new Date().toISOString().split('T')[0];
+    }
+
+    var pillDates = dates.length > 0 ? dates : [filterTglEl.value];
+    var activeDate = filterTglEl.value;
+    var pillsHtml = '';
+    pillDates.forEach(function(dk) {
+        var isActive = (dk === activeDate);
+        pillsHtml += '<button type="button" class="date-pill-btn ' + (isActive ? 'active' : '') + '" onclick="selectRecordedDate(\'' + dk + '\')">' +
+            '<i class="bi bi-calendar3"></i> ' + formatDatePillText(dk) +
+            '</button>';
+    });
+    document.getElementById('recordedDatesPills').innerHTML = pillsHtml;
+}
+
+function selectRecordedDate(dateKey) {
+    document.getElementById('filterTanggal').value = dateKey;
+    populateRecordedDatePills();
+    populateMapelDropdown();
+    applyHarianFilter();
+}
+
+function onFilterDateOrTingkatChanged() {
+    populateRecordedDatePills();
+    populateMapelDropdown();
+    applyHarianFilter();
+}
+
+function populateTingkatDropdown() {
+    var tingkatSet = {};
+    harianClasses.forEach(function(c) {
+        var t = resolveTingkat(c.id, c.nama_kelas);
+        if (t) tingkatSet[t] = true;
+    });
+    harianAbsensiList.forEach(function(a) {
+        var t = resolveTingkat(a.class_id, a.nama_kelas);
+        if (t) tingkatSet[t] = true;
+    });
+
+    var order = { 'X': 1, 'XI': 2, 'XII': 3 };
+    var list = Object.keys(tingkatSet).sort(function(a, b) {
+        return (order[a] || 99) - (order[b] || 99) || a.localeCompare(b);
+    });
+
+    var sel = document.getElementById('filterTingkat');
+    var prev = sel.value;
+    var html = '<option value="">-- Semua Tingkat --</option>';
+    list.forEach(function(t) {
+        html += '<option value="' + escapeHtml(t) + '">Tingkat ' + escapeHtml(t) + '</option>';
+    });
+    sel.innerHTML = html;
+    if (prev && tingkatSet[prev]) sel.value = prev;
+}
+
+function onFilterTingkatChanged() {
+    populateKelasDropdown();
+    applyHarianFilter();
+}
+
+function populateKelasDropdown() {
+    var selectedTingkat = document.getElementById('filterTingkat').value || '';
+    var sel = document.getElementById('filterKelas');
+    var prev = sel.value;
+
+    var candidates = harianClasses.filter(function(c) {
+        if (!selectedTingkat) return true;
+        return resolveTingkat(c.id, c.nama_kelas) === selectedTingkat;
+    });
+
+    if (candidates.length === 0) {
+        sel.innerHTML = '<option value="">-- Tidak Ada Data Kelas --</option>';
+        return;
+    }
+
+    var html = '<option value="">-- Semua Kelas --</option>';
+    candidates.forEach(function(c) {
+        html += '<option value="' + escapeHtml(String(c.id)) + '">' + escapeHtml(c.nama_kelas) + '</option>';
+    });
+    sel.innerHTML = html;
+    if (prev && candidates.some(function(c) { return String(c.id) === String(prev); })) {
+        sel.value = prev;
+    }
+}
+
+function populateMapelDropdown() {
+    var tgl = document.getElementById('filterTanggal').value || '';
+    var mapelSet = {};
+    harianAbsensiList.forEach(function(a) {
+        if (!tgl || normalizeDateKey(a.tanggal_ujian) === tgl) {
+            if (a.mata_pelajaran) mapelSet[a.mata_pelajaran] = true;
+        }
+    });
+    if (Object.keys(mapelSet).length === 0) {
+        harianMapels.forEach(function(m) {
+            if (m.nama_mapel) mapelSet[m.nama_mapel] = true;
+        });
+    }
+
+    var sel = document.getElementById('filterMapel');
+    var prev = sel.value;
+    var list = Object.keys(mapelSet).sort();
+    if (list.length === 0) {
+        sel.innerHTML = '<option value="">-- Tidak Ada Data Mapel --</option>';
+        return;
+    }
+    var html = '<option value="">-- Semua Mapel --</option>';
+    list.forEach(function(m) {
+        html += '<option value="' + escapeHtml(m) + '">' + escapeHtml(m) + '</option>';
+    });
+    sel.innerHTML = html;
+    if (prev && mapelSet[prev]) sel.value = prev;
+}
+
+function applyHarianFilter() {
+    var tgl = document.getElementById('filterTanggal').value || '';
+    var tingkat = document.getElementById('filterTingkat').value || '';
+    var kelasId = document.getElementById('filterKelas').value || '';
+    var statusTampil = document.getElementById('filterStatusTampil').value || 'tidak_hadir';
+    var mapel = document.getElementById('filterMapel').value || '';
+
+    var matchingSessions = harianAbsensiList.filter(function(a) {
+        if (tgl && normalizeDateKey(a.tanggal_ujian) !== tgl) return false;
+        var aTingkat = resolveTingkat(a.class_id, a.nama_kelas);
+        if (tingkat && aTingkat !== tingkat) return false;
+        if (kelasId && String(a.class_id) !== String(kelasId)) return false;
+        if (mapel && String(a.mata_pelajaran || '') !== String(mapel)) return false;
+        return true;
+    });
+
+    var classSet = {};
+    var totalPeserta = 0;
+    var totalHadir = 0;
+    var totalSakit = 0;
+    var totalIzin = 0;
+    var totalDispen = 0;
+    var totalAlpha = 0;
+    var rows = [];
+
+    matchingSessions.forEach(function(ses) {
+        classSet[String(ses.class_id || ses.nama_kelas)] = true;
+        var sesTingkat = resolveTingkat(ses.class_id, ses.nama_kelas);
+        var students = [];
+        try {
+            students = typeof ses.data_siswa === 'string' ? JSON.parse(ses.data_siswa) : (ses.data_siswa || []);
+        } catch (e) {}
+
+        var jamStr = formatTimeShort(ses.jam_mulai) + ' - ' + formatTimeShort(ses.jam_selesai) + ' (Sesi ' + (ses.sesi || '1') + ')';
+
+        if (!Array.isArray(students) || students.length === 0) {
+            var fbH = parseInt(ses.peserta_hadir, 10) || 0;
+            var fbD = parseInt(ses.peserta_dispensasi, 10) || 0;
+            var fbI = parseInt(ses.peserta_izin, 10) || 0;
+            var fbS = parseInt(ses.peserta_sakit, 10) || 0;
+            var fbA = parseInt(ses.peserta_tidak_hadir, 10) || 0;
+            var fbTot = parseInt(ses.total_peserta, 10) || (fbH + fbD + fbI + fbS + fbA);
+            totalPeserta += fbTot;
+            totalHadir += fbH;
+            totalDispen += fbD;
+            totalIzin += fbI;
+            totalSakit += fbS;
+            totalAlpha += fbA;
+            return;
+        }
+
+        students.forEach(function(st) {
+            var code = normalizeAttendanceStatusCode(st.status || st.kehadiran);
+            totalPeserta++;
+            if (code === 'H') totalHadir++;
+            else if (code === 'S') totalSakit++;
+            else if (code === 'I') totalIzin++;
+            else if (code === 'D') totalDispen++;
+            else totalAlpha++;
+
+            var includeRow = false;
+            if (statusTampil === 'semua') includeRow = true;
+            else if (statusTampil === 'tidak_hadir') includeRow = (code !== 'H');
+            else includeRow = (code === statusTampil);
+
+            if (includeRow) {
+                rows.push({
+                    tingkat: sesTingkat,
+                    nama_kelas: ses.nama_kelas || '-',
+                    nis: st.nis || '-',
+                    nama_siswa: st.nama || st.nama_siswa || '-',
+                    mata_pelajaran: ses.mata_pelajaran || '-',
+                    jam_sesi: jamStr,
+                    ruang: ses.ruang || '-',
+                    status: code
+                });
+            }
+        });
+    });
+
+    rows.sort(function(a, b) {
+        var cmpKelas = (a.nama_kelas || '').localeCompare(b.nama_kelas || '');
+        if (cmpKelas !== 0) return cmpKelas;
+        var cmpMapel = (a.mata_pelajaran || '').localeCompare(b.mata_pelajaran || '');
+        if (cmpMapel !== 0) return cmpMapel;
+        return (a.nama_siswa || '').localeCompare(b.nama_siswa || '');
+    });
+
+    var totalTidakHadir = totalSakit + totalIzin + totalDispen + totalAlpha;
+    var pctHadir = totalPeserta > 0 ? Math.round((totalHadir / totalPeserta) * 100) : 0;
+    var pctTidakHadir = totalPeserta > 0 ? Math.round((totalTidakHadir / totalPeserta) * 100) : 0;
+
+    document.getElementById('statTotalPeserta').textContent = totalPeserta;
+    document.getElementById('statKelasSesi').innerHTML = Object.keys(classSet).length + ' Kelas &bull; ' + matchingSessions.length + ' Sesi';
+    document.getElementById('statHadir').textContent = totalHadir;
+    document.getElementById('statPctHadir').textContent = pctHadir + '% Kehadiran';
+    document.getElementById('statSakit').textContent = totalSakit;
+    document.getElementById('statIzin').textContent = totalIzin;
+    document.getElementById('statDispen').textContent = totalDispen;
+    document.getElementById('statAlpha').textContent = totalAlpha;
+    document.getElementById('statTotalTidakHadir').textContent = totalTidakHadir;
+    document.getElementById('statPctTidakHadir').textContent = pctTidakHadir + '% Ketidakhadiran';
+
+    var kelasLabel = 'SEMUA KELAS';
+    if (kelasId && classLookupById[kelasId]) {
+        kelasLabel = classLookupById[kelasId].nama_kelas;
+    }
+    var tingkatLabel = tingkat ? tingkat : 'SEMUA';
+    document.getElementById('harianGroupBanner').innerHTML = 'TINGKAT : ' + escapeHtml(tingkatLabel) + ' &bull; KELAS : ' + escapeHtml(kelasLabel);
+    document.getElementById('printMetaLine').textContent = 'Tanggal: ' + formatDatePillText(tgl) + ' | Tingkat: ' + tingkatLabel + ' | Kelas: ' + kelasLabel;
+    document.getElementById('printSignDate').textContent = formatDatePillText(tgl || new Date().toISOString().split('T')[0]);
+
+    currentExportRows = rows;
+    renderHarianTable(rows, matchingSessions.length, statusTampil);
+}
+
+function renderHarianTable(rows, sessionCount, statusTampil) {
+    var tbody = document.getElementById('tableHarianBody');
+    if (rows.length === 0) {
+        var titleMsg = 'Tidak ada data siswa yang tercatat pada kriteria filter saat ini.';
+        var subMsg = (sessionCount > 0 && statusTampil === 'tidak_hadir')
+            ? 'Seluruh siswa hadir lengkap pada sesi ujian ini!'
+            : (sessionCount === 0 ? 'Belum ada sesi Daftar Hadir tersimpan untuk tanggal/filter yang dipilih.' : 'Ubah filter Status Tampil untuk melihat daftar kehadiran.');
+
+        tbody.innerHTML = '<tr><td colspan="7">' +
+            '<div class="harian-empty-box">' +
+            '<div class="harian-empty-smiley"><i class="bi bi-emoji-smile"></i></div>' +
+            '<div style="font-weight: 700; color: #334155; font-size: 0.92rem;">' + titleMsg + '</div>' +
+            '<div style="font-size: 0.8rem; color: #64748b; margin-top: 0.25rem;">' + subMsg + '</div>' +
+            '</div></td></tr>';
+        return;
+    }
+
+    var statusMap = {
+        'H': { label: 'Hadir (H)', cls: 'status-pill-h' },
+        'S': { label: 'Sakit (S)', cls: 'status-pill-s' },
+        'I': { label: 'Izin (I)', cls: 'status-pill-i' },
+        'D': { label: 'Dispensasi (D)', cls: 'status-pill-d' },
+        'A': { label: 'Alpha (A)', cls: 'status-pill-a' }
+    };
+
+    var html = '';
+    rows.forEach(function(r, idx) {
+        var st = statusMap[r.status] || statusMap['A'];
+        html += '<tr>' +
+            '<td>' + (idx + 1) + '</td>' +
+            '<td>' + escapeHtml(r.nis) + '</td>' +
+            '<td><strong>' + escapeHtml(r.nama_siswa) + '</strong><div style="font-size:0.74rem; color:var(--text-muted);">' + escapeHtml(r.nama_kelas) + '</div></td>' +
+            '<td>' + escapeHtml(r.mata_pelajaran) + '</td>' +
+            '<td style="white-space: nowrap;">' + escapeHtml(r.jam_sesi) + '</td>' +
+            '<td>' + escapeHtml(r.ruang) + '</td>' +
+            '<td style="text-align: center;"><span class="' + st.cls + '">' + st.label + '</span></td>' +
+            '</tr>';
+    });
+    tbody.innerHTML = html;
+}
+
+function exportHarianExcel() {
+    var tgl = document.getElementById('filterTanggal').value || new Date().toISOString().split('T')[0];
+    var tingkat = document.getElementById('filterTingkat').value || 'Semua';
+    var filename = 'Rekap_Kehadiran_Harian_' + tgl + '_Tingkat_' + tingkat + '.xlsx';
+    var headers = ['No', 'Tingkat', 'Kelas', 'NIS', 'Nama Siswa', 'Mata Pelajaran', 'Jam / Sesi', 'Ruang', 'Status'];
+    var excelRows = [];
+    currentExportRows.forEach(function(r, idx) {
+        excelRows.push([
+            idx + 1,
+            r.tingkat,
+            r.nama_kelas,
+            r.nis,
+            r.nama_siswa,
+            r.mata_pelajaran,
+            r.jam_sesi,
+            r.ruang,
+            r.status
+        ]);
+    });
+    downloadExcelXLS(filename, headers, excelRows);
+}
+</script>
+</body>
+</html>

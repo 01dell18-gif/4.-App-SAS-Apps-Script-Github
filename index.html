@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Administrasi Ujian (SAS) - SMK NEGERI FYJ CHANNEL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+    <style>
+        .home-hero {
+            background: linear-gradient(135deg, #4657D9 0%, #253047 100%);
+            color: #ffffff;
+            padding: 3.5rem 1.25rem 4.5rem 1.25rem;
+            text-align: center;
+            border-bottom: 3px solid #3746BF;
+        }
+        .home-hero-logo {
+            width: 72px;
+            height: 72px;
+            object-fit: contain;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 4px 10px rgba(0,0,0,0.2));
+            border-radius: var(--radius-sm);
+        }
+        .home-title {
+            color: #ffffff;
+            font-size: 1.85rem;
+            margin-bottom: 0.5rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .home-subtitle {
+            font-size: 0.95rem;
+            opacity: 0.92;
+            color: #E0E5FF;
+            letter-spacing: 0.2px;
+        }
+        .choices-container {
+            max-width: 960px;
+            margin: -2.5rem auto 3rem auto;
+            padding: 0 1rem;
+        }
+        .choices-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+        .choice-card {
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            padding: 2.25rem 1.75rem;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            text-decoration: none;
+            color: inherit;
+        }
+        .choice-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary);
+        }
+        .choice-icon-box {
+            width: 64px;
+            height: 64px;
+            border-radius: var(--radius-md);
+            background: var(--primary-light);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 1.25rem;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+        .choice-card:hover .choice-icon-box {
+            background: var(--primary);
+            color: #ffffff;
+        }
+        .choice-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin-bottom: 0.5rem;
+        }
+        .choice-desc {
+            font-size: 0.885rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 1.5rem;
+            flex-grow: 1;
+        }
+        @media (max-width: 768px) {
+            .home-hero {
+                padding: 1.35rem 1rem 2.35rem 1rem;
+            }
+            .home-hero-logo {
+                width: 46px;
+                height: 46px;
+                margin-bottom: 0.45rem;
+            }
+            .home-title {
+                font-size: 1.15rem;
+                margin-bottom: 0.25rem;
+            }
+            .home-subtitle {
+                font-size: 0.78rem;
+                line-height: 1.35;
+            }
+            .choices-container {
+                margin: -1.5rem auto 1.5rem auto;
+                padding: 0 0.75rem;
+            }
+            .choices-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.75rem;
+            }
+            .choices-grid .choice-card:first-child:nth-last-child(3) {
+                grid-column: 1 / -1;
+            }
+            .choice-card {
+                padding: 1rem 0.75rem;
+                border-radius: 12px;
+            }
+            .choice-card:hover {
+                transform: none;
+            }
+            .choice-icon-box {
+                width: 42px;
+                height: 42px;
+                font-size: 1.3rem;
+                margin-bottom: 0.6rem;
+                border-radius: 10px;
+            }
+            .choice-title {
+                font-size: 0.88rem;
+                line-height: 1.25;
+                margin-bottom: 0.35rem;
+            }
+            .choice-desc {
+                font-size: 0.72rem;
+                line-height: 1.35;
+                margin-bottom: 0.75rem;
+                display: -webkit-box;
+                -webkit-line-clamp: 3;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+            .choice-card .btn {
+                padding: 0.45rem 0.5rem;
+                font-size: 0.75rem;
+            }
+            footer {
+                padding: 1.25rem 0.75rem 5.5rem 0.75rem !important;
+                font-size: 0.75rem !important;
+            }
+        }
+        @media (max-width: 340px) {
+            .choices-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body data-page="index">
+
+<header class="navbar">
+    <div class="navbar-brand">
+        <a href="index.html" target="_top" onclick="navigateTo('index'); return false;" class="brand-link">
+            <img referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id=1GUfUommgYjV-cnhU0tTB8kRJy8iXagkI&sz=w1600" alt="Logo Sekolah" class="navbar-logo">
+            <div class="brand-text">
+                <span class="brand-title">SMK NEGERI FYJ CHANNEL</span>
+                <span class="brand-subtitle">Sistem Administrasi Ujian Resmi</span>
+            </div>
+        </a>
+    </div>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="index.html" target="_top" onclick="navigateTo('index'); return false;" class="nav-link active"><i class="bi bi-house"></i> Beranda</a></li>
+        <li><a href="dhba.html" target="_top" onclick="navigateTo('dhba'); return false;" class="nav-link"><i class="bi bi-journal-check"></i> DHBA</a></li>
+        <li><a href="pakta-integritas.html" target="_top" onclick="navigateTo('pakta-integritas'); return false;" class="nav-link"><i class="bi bi-shield-check"></i> Pakta Integritas</a></li>
+        <li><a href="arsip.html" target="_top" onclick="navigateTo('arsip'); return false;" class="nav-link"><i class="bi bi-archive"></i> Arsip Dokumen</a></li>
+        <li><a href="admin-dashboard.html" target="_top" onclick="openAdminPortal(); return false;" class="btn btn-secondary btn-sm"><i class="bi bi-shield-lock"></i> Admin</a></li>
+    </ul>
+</header>
+
+<section class="home-hero">
+    <img referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id=1GUfUommgYjV-cnhU0tTB8kRJy8iXagkI&sz=w1600" alt="Logo Sekolah" class="home-hero-logo">
+    <h1 class="home-title">SMK NEGERI FYJ CHANNEL</h1>
+    <p class="home-subtitle">Generator Administrasi Ujian Resmi Format A4 PDF & Excel (.xls)</p>
+</section>
+
+<div class="choices-container">
+    <div class="choices-grid">
+        <!-- Pilihan 1: Daftar Hadir & Berita Acara (DHBA) -->
+        <a href="dhba.html" target="_top" onclick="navigateTo('dhba'); return false;" class="choice-card">
+            <div class="choice-icon-box">
+                <i class="bi bi-journal-check"></i>
+            </div>
+            <h2 class="choice-title">Daftar Hadir &amp; Berita Acara (DHBA)</h2>
+            <p class="choice-desc">Input terpadu satu kali untuk presensi peserta, catatan, 4 foto dokumentasi, dan tanda tangan pengawas guna mencetak Daftar Hadir (1 hal) &amp; Berita Acara (2 hal) A4 sekaligus.</p>
+            <span class="btn btn-primary" style="width: 100%;">
+                Buka Formulir DHBA <i class="bi bi-arrow-right"></i>
+            </span>
+        </a>
+
+        <!-- Pilihan 3: Pakta Integritas -->
+        <a href="pakta-integritas.html" target="_top" onclick="navigateTo('pakta-integritas'); return false;" class="choice-card">
+            <div class="choice-icon-box">
+                <i class="bi bi-shield-check"></i>
+            </div>
+            <h2 class="choice-title">Pakta Integritas Ujian</h2>
+            <p class="choice-desc">Surat pernyataan integritas resmi Pengawas Ruang dan Panitia Pelaksana SAS berstandar A4 dengan live preview, tanda tangan digital, dan unduh PDF.</p>
+            <span class="btn btn-primary" style="width: 100%;">
+                Buka Formulir <i class="bi bi-arrow-right"></i>
+            </span>
+        </a>
+
+        <!-- Pilihan 4: Arsip Pengawas -->
+        <a href="arsip.html" target="_top" onclick="navigateTo('arsip'); return false;" class="choice-card">
+            <div class="choice-icon-box">
+                <i class="bi bi-archive"></i>
+            </div>
+            <h2 class="choice-title">Arsip Dokumen Ujian</h2>
+            <p class="choice-desc">Portal verifikasi publik bagi pengawas untuk memeriksa status penerbitan presensi dan berita acara, filter sesi ujian, serta pratinjau dokumen langsung.</p>
+            <span class="btn btn-secondary" style="width: 100%;">
+                Lihat Arsip <i class="bi bi-search"></i>
+            </span>
+        </a>
+    </div>
+</div>
+
+<footer style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.85rem; border-top: 1px solid var(--border);">
+    &copy; 2026 SMK NEGERI FYJ CHANNEL &bull; Sistem Administrasi Ujian Berbasis Cloud
+</footer>
+
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+</body>
+</html>

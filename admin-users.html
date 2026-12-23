@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen User - SMK NEGERI FYJ CHANNEL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body data-page="users">
+<div id="appHeaderMount"></div>
+
+<div class="admin-sidebar-layout">
+    <div id="appSidebarMount"></div>
+    <main class="admin-main">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-heading); margin: 0;">Manajemen Pengguna (RBAC)</h1>
+                <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Kelola hak akses akun Administrator dan Operator sistem SAS</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="openUserModal()">
+                    <i class="bi bi-person-plus"></i> Tambah Pengguna
+                </button>
+                <a href="admin-import.html" target="_top" onclick="navigateTo('import', { tab: 'users' }); return false;" class="btn btn-secondary btn-sm">
+                    <i class="bi bi-file-earmark-arrow-up"></i> Impor Excel
+                </a>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportUsersExcel()">
+                    <i class="bi bi-file-earmark-excel"></i> Ekspor Excel
+                </button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title"><i class="bi bi-shield-lock"></i> Daftar Akun Pengguna Terdaftar</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table" style="font-size: 0.875rem;">
+                    <thead>
+                        <tr>
+                            <th style="width: 35px;">No</th>
+                            <th>Username</th>
+                            <th>Nama Lengkap</th>
+                            <th>Peran (Role)</th>
+                            <th>Password</th>
+                            <th style="text-align: center; width: 120px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableUsersBody">
+                        <tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);"><i class="bi bi-arrow-repeat spin"></i> Memuat data user...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal Form User -->
+<div id="modalFormUser" class="custom-modal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 999999; align-items: center; justify-content: center;">
+    <div style="background: #ffffff; width: 90%; max-width: 460px; border-radius: 14px; padding: 1.5rem; box-shadow: 0 20px 45px rgba(0,0,0,0.25);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+            <h3 id="modalUserTitle" style="font-size: 1.15rem; font-weight: 700; margin: 0;">Tambah Pengguna</h3>
+            <button type="button" onclick="closeUserModal()" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#94a3b8;">&times;</button>
+        </div>
+        <form id="formUserInput" onsubmit="handleSaveUser(event)">
+            <input type="hidden" id="user_id" value="">
+            <div class="form-group">
+                <label class="form-label" for="user_username">Username <span class="required">*</span></label>
+                <input type="text" id="user_username" class="form-control" placeholder="Contoh: operator1" required>
+            </div>
+            <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                    <label class="form-label" for="user_nama" style="margin-bottom: 0;">Nama Lengkap <span class="required">*</span></label>
+                    <span style="font-size: 0.775rem; color: var(--primary); font-weight: 600;">
+                        <i class="bi bi-person-badge"></i> Dari Data Guru / Manual
+                    </span>
+                </div>
+                <input type="text" id="user_nama" list="listGuruPickerUser" class="form-control" placeholder="Contoh: Budi Santoso (ketik manual atau pilih guru)" oninput="handleGuruSelectUser(this.value)" required>
+                <datalist id="listGuruPickerUser"></datalist>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
+                    💡 Anda dapat mengetik manual atau memilih nama resmi dari daftar Guru & Pengawas yang terdaftar.
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="user_role">Peran (Hak Akses)</label>
+                <select id="user_role" class="form-select">
+                    <option value="operator">Operator (Operasional Ujian)</option>
+                    <option value="admin">Administrator (Akses Penuh)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="user_password">Password</label>
+                <div class="password-toggle-wrapper">
+                    <input type="password" id="user_password" class="form-control" placeholder="Masukkan password (kosongkan jika tidak diubah)" autocomplete="new-password">
+                    <button type="button" class="btn-toggle-eye" onclick="togglePasswordVisibility('user_password', this)" title="Tampilkan / Sembunyikan Password">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                <button type="button" class="btn btn-secondary" onclick="closeUserModal()">Batal</button>
+                <button type="submit" id="btnSaveUser" class="btn btn-primary">Simpan User</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="appModalsMount"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+
+<script type="text/template" id="serverDataUsers">
+null
+</script>
+
+<script>
+var usersList = [];
+var initialServerData = null;
+try {
+    var rawServerData = document.getElementById('serverDataUsers');
+    if (rawServerData && rawServerData.textContent.trim()) {
+        initialServerData = JSON.parse(rawServerData.textContent.trim());
+    }
+} catch (e) {}
+
+function initUsersPage() {
+    if (initialServerData && initialServerData.users && initialServerData.users.length > 0) {
+        window.AppStore.data = initialServerData;
+        usersList = initialServerData.users;
+        renderUsersTable(usersList);
+        populateGuruPicker(initialServerData.teachers || []);
+    } else {
+        loadUsersData();
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initUsersPage);
+} else {
+    initUsersPage();
+}
+
+function loadUsersData(isRetry) {
+    var tbody = document.getElementById('tableUsersBody');
+    if (tbody && (!usersList || usersList.length === 0)) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);"><div class="spinner-border spinner-border-sm" role="status"></div> Memuat data user...</td></tr>';
+    }
+    google.script.run
+        .withSuccessHandler(function(data) {
+            if (!data || data.success === false) {
+                var errMsg = (data && data.error) ? data.error : 'Terjadi kegagalan mengambil data dari spreadsheet.';
+                if (tbody && (!usersList || usersList.length === 0)) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">' +
+                        '<div style="color: #e11d48; font-weight: 700; margin-bottom: 0.5rem;"><i class="bi bi-exclamation-triangle-fill"></i> Gagal Memuat Data Pengguna</div>' +
+                        '<div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">' + errMsg + '</div>' +
+                        '<button type="button" class="btn btn-primary btn-sm" onclick="loadUsersData()"><i class="bi bi-arrow-clockwise"></i> Coba Muat Ulang</button>' +
+                        '</td></tr>';
+                }
+                showGlobalToast(errMsg, 'danger');
+                return;
+            }
+            window.AppStore.data = data;
+            usersList = (data && data.users) || [];
+            renderUsersTable(usersList);
+            populateGuruPicker((data && data.teachers) || []);
+        })
+        .withFailureHandler(function(err) {
+            if (tbody && (!usersList || usersList.length === 0)) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">' +
+                    '<div style="color: #e11d48; font-weight: 700; margin-bottom: 0.5rem;"><i class="bi bi-exclamation-triangle-fill"></i> Gagal memuat data pengguna</div>' +
+                    '<div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">' + (err && err.message ? err.message : err) + '</div>' +
+                    '<button type="button" class="btn btn-primary btn-sm" onclick="loadUsersData()"><i class="bi bi-arrow-clockwise"></i> Coba Muat Ulang</button>' +
+                    '</td></tr>';
+            }
+            showGlobalToast('Gagal memuat data pengguna: ' + (err && err.message ? err.message : err), 'danger');
+        })
+        .apiGetInitialData();
+}
+
+function populateGuruPicker(teachers) {
+    var dl = document.getElementById('listGuruPickerUser');
+    if (!dl) return;
+    dl.innerHTML = '';
+    teachers.forEach(function(g) {
+        var opt = document.createElement('option');
+        opt.value = g.nama;
+        opt.label = (g.nip ? 'NIP: ' + g.nip + ' - ' : '') + (g.jabatan || 'Guru');
+        dl.appendChild(opt);
+    });
+}
+
+function handleGuruSelectUser(val) {
+    if (!val) return;
+    var unameInput = document.getElementById('user_username');
+    if (unameInput && !unameInput.value.trim()) {
+        // Suggest clean username from teacher name
+        var clean = val.toLowerCase().replace(/^(drs\.|dr\.|ir\.|h\.|hj\.)/g, '').replace(/,\s*[a-z\.\s]+$/i, '').trim();
+        clean = clean.replace(/[^a-z0-9]/g, '');
+        if (clean.length > 3) {
+            unameInput.value = clean.substring(0, 15);
+        }
+    }
+}
+
+function renderUsersTable(users) {
+    var tbody = document.getElementById('tableUsersBody');
+    if (!users || users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">' +
+            '<div style="font-size: 1.05rem; font-weight: 700; color: #334155; margin-bottom: 0.5rem;"><i class="bi bi-shield-lock" style="font-size: 2rem; display: block; margin-bottom: 0.5rem; color: #94a3b8;"></i>Belum ada akun pengguna di database</div>' +
+            '<p style="font-size: 0.85rem; margin-bottom: 1rem;">Data pengguna di spreadsheet masih kosong. Anda dapat menginisialisasi akun resmi default (Admin & Operator) secara otomatis.</p>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="reseedAllMasterTables(loadUsersData)"><i class="bi bi-magic"></i> Inisialisasi Akun Resmi Default (Admin & Operator)</button>' +
+            '</td></tr>';
+        return;
+    }
+
+    var html = '';
+    users.forEach(function(u, idx) {
+        var roleBadge = (u.role === 'admin') ? '<span class="badge-role-admin">👑 Admin</span>' : '<span class="badge-role-operator">🛡️ Operator</span>';
+        var pwPlain = u.password_plain || '******';
+
+        html += '<tr>' +
+            '<td>' + (idx + 1) + '</td>' +
+            '<td><code>' + u.username + '</code></td>' +
+            '<td><strong>' + (u.nama_lengkap || '-') + '</strong></td>' +
+            '<td>' + roleBadge + '</td>' +
+            '<td>' +
+            '<span id="pwText_' + u.id + '" style="font-family: monospace; font-size: 0.9rem;">••••••••</span> ' +
+            '<button type="button" class="btn btn-secondary btn-sm" onclick="togglePasswordPeek(' + u.id + ', \'' + pwPlain + '\', this)" style="padding: 1px 7px; font-size: 0.8rem;" title="Lihat/Sembunyikan Password"><i class="bi bi-eye"></i></button>' +
+            '</td>' +
+            '<td style="text-align: center; white-space: nowrap;">' +
+            '<button type="button" class="btn btn-secondary btn-sm" onclick="editUser(' + u.id + ')" title="Edit User" style="padding: 2px 7px;"><i class="bi bi-pencil-square"></i></button> ' +
+            '<button type="button" class="btn btn-danger-soft btn-sm" onclick="deleteUser(' + u.id + ', \'' + u.username + '\')" title="Hapus User" style="padding: 2px 7px;"><i class="bi bi-trash"></i></button>' +
+            '</td>' +
+            '</tr>';
+    });
+    tbody.innerHTML = html;
+}
+
+function togglePasswordPeek(id, plain, btn) {
+    var el = document.getElementById('pwText_' + id);
+    if (!el) return;
+    var icon = btn ? btn.querySelector('i') : null;
+    if (el.textContent === '••••••••') {
+        el.textContent = plain;
+        if (icon) icon.className = 'bi bi-eye-slash-fill';
+    } else {
+        el.textContent = '••••••••';
+        if (icon) icon.className = 'bi bi-eye';
+    }
+}
+
+function openUserModal() {
+    document.getElementById('modalUserTitle').textContent = 'Tambah Pengguna Baru';
+    document.getElementById('user_id').value = '';
+    document.getElementById('user_username').value = '';
+    document.getElementById('user_nama').value = '';
+    document.getElementById('user_role').value = 'operator';
+    var pwInp = document.getElementById('user_password');
+    if (pwInp) {
+        pwInp.type = 'password';
+        pwInp.value = '123456';
+    }
+    document.getElementById('modalFormUser').style.display = 'flex';
+}
+
+function editUser(id) {
+    var u = usersList.find(function(item) { return String(item.id) === String(id); });
+    if (!u) return;
+    document.getElementById('modalUserTitle').textContent = 'Edit Data Pengguna';
+    document.getElementById('user_id').value = u.id;
+    document.getElementById('user_username').value = u.username;
+    document.getElementById('user_nama').value = u.nama_lengkap || '';
+    document.getElementById('user_role').value = u.role || 'operator';
+    var pwInp = document.getElementById('user_password');
+    if (pwInp) {
+        pwInp.type = 'password';
+        pwInp.value = u.password_plain || '';
+    }
+    document.getElementById('modalFormUser').style.display = 'flex';
+}
+
+function closeUserModal() {
+    document.getElementById('modalFormUser').style.display = 'none';
+}
+
+function handleSaveUser(e) {
+    e.preventDefault();
+    var id = document.getElementById('user_id').value;
+    var username = document.getElementById('user_username').value.trim();
+    var nama = document.getElementById('user_nama').value.trim();
+    var role = document.getElementById('user_role').value;
+    var pw = document.getElementById('user_password').value.trim();
+
+    var btn = document.getElementById('btnSaveUser');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Menyimpan...';
+
+    var payload = {
+        id: id || null,
+        username: username,
+        nama_lengkap: nama,
+        role: role
+    };
+    if (pw) {
+        payload.password = pw;
+        payload.password_plain = pw;
+    }
+
+    google.script.run
+        .withSuccessHandler(function() {
+            btn.disabled = false;
+            btn.innerHTML = 'Simpan User';
+            closeUserModal();
+            showGlobalNotificationDialog('Berhasil', 'Pengguna ' + username + ' berhasil disimpan.', 'success', function() {
+                loadUsersData();
+            });
+            loadUsersData();
+        })
+        .withFailureHandler(function(err) {
+            btn.disabled = false;
+            btn.innerHTML = 'Simpan User';
+            showGlobalNotificationDialog('Gagal', err.message, 'danger');
+        })
+        .apiSaveUser(payload);
+}
+
+function deleteUser(id, username) {
+    showGlobalConfirmDialog(
+        'Konfirmasi Hapus Pengguna',
+        'Apakah Anda yakin ingin menghapus akun pengguna ' + username + '?',
+        function() {
+            google.script.run
+                .withSuccessHandler(function() {
+                    showGlobalNotificationDialog('Berhasil', 'User ' + username + ' berhasil dihapus.', 'success', function() {
+                        loadUsersData();
+                    });
+                    loadUsersData();
+                })
+                .apiDeleteUser(id);
+        },
+        'Hapus',
+        true
+    );
+}
+
+function exportUsersExcel() {
+    var filename = 'Data_Pengguna_SAS_' + new Date().toISOString().split('T')[0] + '.xlsx';
+    var headers = ['No', 'Username', 'Nama Lengkap', 'Role', 'Password Plain'];
+    var rows = [];
+    usersList.forEach(function(u, idx) {
+        rows.push([idx + 1, u.username, u.nama_lengkap, u.role, u.password_plain || '******']);
+    });
+    downloadExcelXLS(filename, headers, rows);
+}
+</script>
+</body>
+</html>

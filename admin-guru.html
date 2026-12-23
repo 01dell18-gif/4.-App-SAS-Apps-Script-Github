@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Guru & Pengawas - SMK NEGERI FYJ CHANNEL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body data-page="guru">
+<div id="appHeaderMount"></div>
+
+<div class="admin-sidebar-layout">
+    <div id="appSidebarMount"></div>
+    <main class="admin-main">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-heading); margin: 0;">Data Guru & Pengawas</h1>
+                <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Master dewan guru pengampu dan pengawas ujian resmi</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="openGuruModal()">
+                    <i class="bi bi-person-plus"></i> Tambah Guru
+                </button>
+                <a href="admin-import.html" target="_top" onclick="navigateTo('import'); return false;" class="btn btn-secondary btn-sm">
+                    <i class="bi bi-file-earmark-arrow-up"></i> Impor Excel
+                </a>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportGuruExcel()">
+                    <i class="bi bi-file-earmark-excel"></i> Ekspor Excel
+                </button>
+                <button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmResetAllGuru()">
+                    <i class="bi bi-trash3"></i> Reset Hapus Semua
+                </button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                <span class="card-title"><i class="bi bi-person-video3"></i> Daftar Pendidik & Pengawas</span>
+                <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                    <div class="btn-group" role="group" aria-label="Status Bulk Toggle" style="display: inline-flex;">
+                        <button type="button" class="btn btn-outline-success btn-sm" onclick="toggleAllMasterStatus('guru', 1, loadGuruData)" title="Aktifkan seluruh data guru & pengawas">
+                            <i class="bi bi-check-all"></i> Aktifkan Semua
+                        </button>
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="toggleAllMasterStatus('guru', 0, loadGuruData)" title="Nonaktifkan seluruh data guru & pengawas">
+                            <i class="bi bi-x-circle"></i> Nonaktifkan Semua
+                        </button>
+                    </div>
+                    <input type="text" id="searchGuru" class="form-control form-control-sm" placeholder="Cari nama guru atau NIP..." style="max-width: 220px;" oninput="filterGuruTable()">
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table" style="font-size: 0.875rem;">
+                    <thead>
+                        <tr>
+                            <th style="width: 35px;">No</th>
+                            <th>Nama Lengkap Guru / Pengawas</th>
+                            <th>NIP</th>
+                            <th>Jabatan / Tugas</th>
+                            <th style="text-align: center; white-space: nowrap;">Status</th>
+                            <th style="text-align: center; width: 120px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableGuruBody">
+                        <tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);"><i class="bi bi-arrow-repeat spin"></i> Memuat data guru...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal Form Guru -->
+<div id="modalFormGuru" class="custom-modal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 999999; align-items: center; justify-content: center;">
+    <div style="background: #ffffff; width: 90%; max-width: 480px; border-radius: 14px; padding: 1.5rem; box-shadow: 0 20px 45px rgba(0,0,0,0.25);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+            <h3 id="modalGuruTitle" style="font-size: 1.15rem; font-weight: 700; margin: 0;">Tambah Guru Baru</h3>
+            <button type="button" onclick="closeGuruModal()" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#94a3b8;">&times;</button>
+        </div>
+        <form id="formGuruInput" onsubmit="handleSaveGuru(event)">
+            <input type="hidden" id="guru_id" value="">
+            <div class="form-group">
+                <label class="form-label" for="guru_nama">Nama Lengkap & Gelar <span class="required">*</span></label>
+                <input type="text" id="guru_nama" class="form-control" placeholder="Contoh: I Wayan Sukadana, S.Pd." required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="guru_nip">NIP</label>
+                <input type="text" id="guru_nip" class="form-control" placeholder="Nomor Induk Pegawai (atau -)">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="guru_jabatan">Jabatan / Keterangan</label>
+                <input type="text" id="guru_jabatan" class="form-control" value="Guru / Pengawas">
+            </div>
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="checkbox" id="guru_aktif" checked>
+                    <span>Guru Aktif</span>
+                </label>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                <button type="button" class="btn btn-secondary" onclick="closeGuruModal()">Batal</button>
+                <button type="submit" id="btnSaveGuru" class="btn btn-primary">Simpan Data</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="appModalsMount"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+
+<script type="text/template" id="serverDataGuru">
+null
+</script>
+
+<script>
+var guruList = [];
+var initialServerData = null;
+try {
+    var rawServerData = document.getElementById('serverDataGuru');
+    if (rawServerData && rawServerData.textContent.trim()) {
+        initialServerData = JSON.parse(rawServerData.textContent.trim());
+    }
+} catch (e) {}
+
+function initGuruPage() {
+    if (initialServerData && initialServerData.teachers && initialServerData.teachers.length > 0) {
+        window.AppStore.data = initialServerData;
+        guruList = initialServerData.teachers;
+        renderGuruTable(guruList);
+    } else {
+        loadGuruData();
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initGuruPage);
+} else {
+    initGuruPage();
+}
+
+function loadGuruData(isRetry) {
+    var tbody = document.getElementById('tableGuruBody');
+    if (tbody && (!guruList || guruList.length === 0)) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);"><div class="spinner-border spinner-border-sm" role="status"></div> Memuat data guru & pengawas...</td></tr>';
+    }
+    google.script.run
+        .withSuccessHandler(function(data) {
+            if (!data || data.success === false) {
+                var errMsg = (data && data.error) ? data.error : 'Terjadi kegagalan mengambil data dari spreadsheet.';
+                if (tbody && (!guruList || guruList.length === 0)) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">' +
+                        '<div style="color: #e11d48; font-weight: 700; margin-bottom: 0.5rem;"><i class="bi bi-exclamation-triangle-fill"></i> Gagal Memuat Data Guru</div>' +
+                        '<div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">' + errMsg + '</div>' +
+                        '<button type="button" class="btn btn-primary btn-sm" onclick="loadGuruData()"><i class="bi bi-arrow-clockwise"></i> Coba Muat Ulang</button>' +
+                        '</td></tr>';
+                }
+                showGlobalToast(errMsg, 'danger');
+                return;
+            }
+            window.AppStore.data = data;
+            guruList = (data && data.teachers) || [];
+            renderGuruTable(guruList);
+        })
+        .withFailureHandler(function(err) {
+            if (tbody && (!guruList || guruList.length === 0)) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">' +
+                    '<div style="color: #e11d48; font-weight: 700; margin-bottom: 0.5rem;"><i class="bi bi-exclamation-triangle-fill"></i> Gagal memuat data guru</div>' +
+                    '<div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">' + (err && err.message ? err.message : err) + '</div>' +
+                    '<button type="button" class="btn btn-primary btn-sm" onclick="loadGuruData()"><i class="bi bi-arrow-clockwise"></i> Coba Muat Ulang</button>' +
+                    '</td></tr>';
+            }
+            showGlobalToast('Gagal memuat data guru: ' + (err && err.message ? err.message : err), 'danger');
+        })
+        .apiGetInitialData();
+}
+
+function renderGuruTable(teachers) {
+    var tbody = document.getElementById('tableGuruBody');
+    if (!teachers || teachers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">' +
+            '<div style="font-size: 1.05rem; font-weight: 700; color: #334155; margin-bottom: 0.5rem;"><i class="bi bi-person-workspace" style="font-size: 2rem; display: block; margin-bottom: 0.5rem; color: #94a3b8;"></i>Belum ada data guru & pengawas di database</div>' +
+            '<p style="font-size: 0.85rem; margin-bottom: 1rem;">Data guru di database masih kosong. Anda dapat menambahkan guru baru melalui formulir input.</p>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="openGuruModal()"><i class="bi bi-person-plus"></i> Tambah Guru Baru</button>' +
+            '</td></tr>';
+        return;
+    }
+
+    var html = '';
+    teachers.forEach(function(g, idx) {
+        var isActive = (String(g.aktif) === '1' || g.aktif === true || g.aktif == 1);
+        var stBadge = '<button type="button" class="status-toggle-btn" onclick="toggleUniversalMasterStatus(\'guru\', ' + g.id + ', ' + (isActive ? 1 : 0) + ', this)" title="Klik untuk mengubah status Guru Aktif / Nonaktif">' +
+            '<span class="status-pill-badge ' + (isActive ? 'is-active' : 'is-inactive') + '">' +
+            '<i class="bi ' + (isActive ? 'bi-check-circle-fill' : 'bi-x-circle-fill') + '"></i> ' +
+            '<span>' + (isActive ? 'Aktif' : 'Nonaktif') + '</span>' +
+            '</span></button>';
+
+        html += '<tr>' +
+            '<td>' + (idx + 1) + '</td>' +
+            '<td><strong>' + g.nama + '</strong></td>' +
+            '<td>' + (g.nip || '-') + '</td>' +
+            '<td>' + (g.jabatan || 'Guru / Pengawas') + '</td>' +
+            '<td style="text-align: center;">' + stBadge + '</td>' +
+            '<td style="text-align: center; white-space: nowrap;">' +
+            '<button type="button" class="btn btn-secondary btn-sm" onclick="editGuru(' + g.id + ')" title="Edit Guru" style="padding: 2px 7px;"><i class="bi bi-pencil-square"></i></button> ' +
+            '<button type="button" class="btn btn-danger-soft btn-sm" onclick="deleteGuru(' + g.id + ', \'' + g.nama + '\')" title="Hapus Guru" style="padding: 2px 7px;"><i class="bi bi-trash"></i></button>' +
+            '</td>' +
+            '</tr>';
+    });
+    tbody.innerHTML = html;
+}
+
+function filterGuruTable() {
+    var q = document.getElementById('searchGuru').value.trim().toLowerCase();
+    var filtered = guruList.filter(function(g) {
+        return (g.nama && g.nama.toLowerCase().indexOf(q) !== -1) ||
+               (g.nip && String(g.nip).indexOf(q) !== -1);
+    });
+    renderGuruTable(filtered);
+}
+
+function openGuruModal() {
+    document.getElementById('modalGuruTitle').textContent = 'Tambah Guru Baru';
+    document.getElementById('guru_id').value = '';
+    document.getElementById('guru_nama').value = '';
+    document.getElementById('guru_nip').value = '';
+    document.getElementById('guru_jabatan').value = 'Guru / Pengawas';
+    document.getElementById('guru_aktif').checked = true;
+    document.getElementById('modalFormGuru').style.display = 'flex';
+}
+
+function editGuru(id) {
+    var g = guruList.find(function(item) { return String(item.id) === String(id); });
+    if (!g) return;
+    document.getElementById('modalGuruTitle').textContent = 'Edit Data Guru';
+    document.getElementById('guru_id').value = g.id;
+    document.getElementById('guru_nama').value = g.nama;
+    document.getElementById('guru_nip').value = g.nip || '';
+    document.getElementById('guru_jabatan').value = g.jabatan || 'Guru / Pengawas';
+    document.getElementById('guru_aktif').checked = (String(g.aktif) === '1' || g.aktif === true);
+    document.getElementById('modalFormGuru').style.display = 'flex';
+}
+
+function closeGuruModal() {
+    document.getElementById('modalFormGuru').style.display = 'none';
+}
+
+function handleSaveGuru(e) {
+    e.preventDefault();
+    var id = document.getElementById('guru_id').value;
+    var nama = document.getElementById('guru_nama').value.trim();
+    var btn = document.getElementById('btnSaveGuru');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Menyimpan...';
+
+    var payload = {
+        id: id || null,
+        nama: nama,
+        nip: document.getElementById('guru_nip').value.trim() || '-',
+        jabatan: document.getElementById('guru_jabatan').value.trim() || 'Guru / Pengawas',
+        aktif: document.getElementById('guru_aktif').checked ? 1 : 0
+    };
+
+    google.script.run
+        .withSuccessHandler(function() {
+            btn.disabled = false;
+            btn.innerHTML = 'Simpan Data';
+            closeGuruModal();
+            showGlobalNotificationDialog('Berhasil', 'Data guru ' + nama + ' berhasil disimpan.', 'success', function() {
+                loadGuruData();
+            });
+            loadGuruData();
+        })
+        .withFailureHandler(function(err) {
+            btn.disabled = false;
+            btn.innerHTML = 'Simpan Data';
+            showGlobalNotificationDialog('Gagal', err.message, 'danger');
+        })
+        .apiSaveGuru(payload);
+}
+
+function deleteGuru(id, nama) {
+    showGlobalConfirmDialog(
+        'Konfirmasi Hapus Guru',
+        'Apakah Anda yakin ingin menghapus data pendidik ' + nama + '?',
+        function() {
+            google.script.run
+                .withSuccessHandler(function() {
+                    showGlobalNotificationDialog('Berhasil', 'Guru ' + nama + ' berhasil dihapus.', 'success', function() {
+                        loadGuruData();
+                    });
+                    loadGuruData();
+                })
+                .apiDeleteGuru(id);
+        },
+        'Hapus',
+        true
+    );
+}
+
+function confirmResetAllGuru() {
+    showConfirmResetModal(
+        function() {
+            google.script.run
+                .withSuccessHandler(function() {
+                    showGlobalNotificationDialog('Berhasil', 'Seluruh data guru telah dikosongkan.', 'success', function() {
+                        safeReload('guru');
+                    });
+                    loadGuruData();
+                })
+                .apiDeleteAllGuru();
+        },
+        'Reset Hapus Semua Guru',
+        'Tindakan ini akan mengosongkan seluruh master dewan guru. Apakah Anda yakin ingin melanjutkan?'
+    );
+}
+
+function exportGuruExcel() {
+    var filename = 'Data_Guru_Pengawas_' + new Date().toISOString().split('T')[0] + '.xlsx';
+    var headers = ['No', 'Nama Lengkap Guru / Pengawas', 'NIP', 'Jabatan', 'Status'];
+    var rows = [];
+    guruList.forEach(function(g, idx) {
+        var st = (String(g.aktif) === '1' || g.aktif === true) ? 'Aktif' : 'Nonaktif';
+        rows.push([idx + 1, g.nama, g.nip || '-', g.jabatan || 'Guru / Pengawas', st]);
+    });
+    downloadExcelXLS(filename, headers, rows);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - SMK NEGERI FYJ CHANNEL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="assets/app-theme.css">
+    <style>
+        .dash-split-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            gap: 1.25rem;
+            align-items: stretch;
+        }
+        .dash-split-grid .card {
+            margin-bottom: 0 !important;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .dash-table-scroll {
+            max-height: 440px;
+            overflow-y: auto;
+            overflow-x: auto;
+            flex: 1;
+        }
+        .dash-table-scroll thead th {
+            position: sticky;
+            top: 0;
+            background: #f8fafc;
+            z-index: 2;
+            box-shadow: inset 0 -1px 0 #e2e8f0;
+        }
+        @media (max-width: 1100px) {
+            .dash-split-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 768px) {
+            .dash-top-header {
+                margin-bottom: 0.75rem !important;
+                gap: 0.5rem !important;
+            }
+            .dash-top-header h1 {
+                font-size: 1.15rem !important;
+            }
+            .dash-top-header p {
+                font-size: 0.74rem !important;
+            }
+            .dash-table-scroll {
+                max-height: 300px;
+            }
+        }
+    </style>
+</head>
+<body data-page="dashboard">
+<div id="appHeaderMount"></div>
+
+<div class="admin-sidebar-layout">
+    <div id="appSidebarMount"></div>
+    <main class="admin-main">
+        <div class="dash-top-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-heading); margin: 0;">Dashboard Sistem</h1>
+                <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Selamat datang di Pusat Kontrol Administrasi SAS SMK</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button type="button" class="btn btn-outline-success btn-sm" onclick="openDatabaseSpreadsheet()" title="Buka Google Sheets">
+                    <i class="bi bi-file-earmark-spreadsheet"></i> Google Sheets
+                </button>
+                <a href="https://drive.google.com/drive/folders/1eKqF0XxdMAK9_57jTkkkQ_t-553NsRLf" target="_blank" class="btn btn-secondary btn-sm" title="Buka Folder Google Drive" onclick="if(this.getAttribute('href')==='#'||!this.getAttribute('href')){openDriveFolderDashboard();return false;}">
+                    <i class="bi bi-google"></i> Google Drive
+                </a>
+            </div>
+        </div>
+
+        <!-- Rekonsiliasi Alert Banner -->
+        <div id="dashReconciliationAlert" class="alert alert-warning" style="display: none; margin-bottom: 1.5rem; align-items: center; justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <i class="bi bi-exclamation-triangle-fill" style="font-size: 1.25rem;"></i>
+                <span id="dashReconciliationText">Terdeteksi perbedaan antara jumlah Daftar Hadir dan Berita Acara.</span>
+            </div>
+            <a href="admin-arsip-dhba.html" target="_top" onclick="navigateTo('arsip-dhba'); return false;" class="btn btn-warning btn-sm" style="font-weight: 600;">
+                Buka Arsip &amp; Audit DHBA <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        <!-- 6 Statistik Kartu -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.75rem;">
+            <div class="card" style="padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 52px; height: 52px; border-radius: 12px; background: #e0e7ff; color: #4338ca; display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
+                    <i class="bi bi-buildings"></i>
+                </div>
+                <div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">TOTAL KELAS</div>
+                    <div style="font-size: 1.65rem; font-weight: 800; color: var(--text-heading);" id="dashCountKelas">0</div>
+                </div>
+            </div>
+
+            <div class="card" style="padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 52px; height: 52px; border-radius: 12px; background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">TOTAL SISWA</div>
+                    <div style="font-size: 1.65rem; font-weight: 800; color: var(--text-heading);" id="dashCountSiswa">0</div>
+                </div>
+            </div>
+
+            <div class="card" style="padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 52px; height: 52px; border-radius: 12px; background: #fef9c3; color: #a16207; display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
+                    <i class="bi bi-person-video3"></i>
+                </div>
+                <div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">GURU & PENGAWAS</div>
+                    <div style="font-size: 1.65rem; font-weight: 800; color: var(--text-heading);" id="dashCountGuru">0</div>
+                </div>
+            </div>
+
+            <div class="card" style="padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 52px; height: 52px; border-radius: 12px; background: #f3e8ff; color: #7e22ce; display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
+                    <i class="bi bi-journal-bookmark"></i>
+                </div>
+                <div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">MATA PELAJARAN</div>
+                    <div style="font-size: 1.65rem; font-weight: 800; color: var(--text-heading);" id="dashCountMapel">0</div>
+                </div>
+            </div>
+
+            <div class="card" style="padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 52px; height: 52px; border-radius: 12px; background: #e0f2fe; color: #0369a1; display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
+                    <i class="bi bi-clipboard-check"></i>
+                </div>
+                <div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">ARSIP DAFTAR HADIR</div>
+                    <div style="font-size: 1.65rem; font-weight: 800; color: var(--text-heading);" id="dashCountDH">0</div>
+                </div>
+            </div>
+
+            <div class="card" style="padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 52px; height: 52px; border-radius: 12px; background: #fee2e2; color: #b91c1c; display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
+                    <i class="bi bi-file-earmark-text"></i>
+                </div>
+                <div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">ARSIP BERITA ACARA</div>
+                    <div style="font-size: 1.65rem; font-weight: 800; color: var(--text-heading);" id="dashCountBA">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid 2 Kolom: Ringkasan Kelas (Kiri) & Catatan Aktivitas Sistem (Kanan) -->
+        <div class="dash-split-grid">
+            <!-- Tabel Ringkasan Peserta Per Kelas -->
+            <div class="card">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+                    <span class="card-title"><i class="bi bi-buildings"></i> Ringkasan Kelas &amp; Jumlah Peserta</span>
+                    <a href="admin-kelas.html" target="_top" onclick="navigateTo('kelas'); return false;" class="btn btn-secondary btn-sm">Kelola Kelas</a>
+                </div>
+                <div class="table-responsive dash-table-scroll">
+                    <table class="table" style="font-size: 0.85rem;">
+                        <thead>
+                            <tr>
+                                <th style="width: 35px;">No</th>
+                                <th>Nama Kelas</th>
+                                <th>Tingkat</th>
+                                <th>Program Keahlian</th>
+                                <th style="text-align: center;">Jumlah Siswa</th>
+                                <th style="text-align: center; width: 95px;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashClassTableBody">
+                            <tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--text-muted);"><i class="bi bi-arrow-repeat spin"></i> Memuat ringkasan...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Log Aktivitas Terbaru -->
+            <div class="card">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                    <span class="card-title"><i class="bi bi-clock-history"></i> Catatan Aktivitas Sistem Terbaru</span>
+                    <button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmClearActivityLogs()" style="padding: 3px 10px; font-size: 0.75rem;">
+                        <i class="bi bi-trash"></i> Bersihkan Log
+                    </button>
+                </div>
+                <div class="table-responsive dash-table-scroll">
+                    <table class="table" style="font-size: 0.81rem;">
+                        <thead>
+                            <tr>
+                                <th style="width: 130px;">Waktu</th>
+                                <th style="width: 120px;">Aktivitas</th>
+                                <th>Keterangan</th>
+                                <th style="width: 48px; text-align: center;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashLogsTableBody">
+                            <tr><td colspan="4" style="text-align: center; padding: 1rem; color: var(--text-muted);">Memuat log...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div id="appModalsMount"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app-core.js"></script>
+<script src="assets/pdf-engine.js"></script>
+
+<script type="text/template" id="serverDataDashboard">
+null
+</script>
+
+<script>
+var initialServerData = null;
+try {
+    var rawServerData = document.getElementById('serverDataDashboard');
+    if (rawServerData && rawServerData.textContent.trim()) {
+        initialServerData = JSON.parse(rawServerData.textContent.trim());
+    }
+} catch (e) {}
+
+function initDashboardPage() {
+    if (initialServerData && initialServerData.classes) {
+        applyDashboardData(initialServerData);
+    } else {
+        loadDashboardStats();
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initDashboardPage);
+} else {
+    initDashboardPage();
+}
+
+function applyDashboardData(data) {
+    if (!data) return;
+    window.AppStore.data = data;
+    
+    var cK = ((data && data.classes) || []).length;
+    var cS = ((data && data.students) || []).length;
+    var cG = ((data && data.teachers) || []).length;
+    var cM = ((data && data.mapels) || []).length;
+    var cDH = ((data && data.absensi) || []).length;
+    var cBA = ((data && data.berita_acara) || []).length;
+
+    var elK = document.getElementById('dashCountKelas'); if (elK) elK.textContent = cK;
+    var elS = document.getElementById('dashCountSiswa'); if (elS) elS.textContent = cS;
+    var elG = document.getElementById('dashCountGuru'); if (elG) elG.textContent = cG;
+    var elM = document.getElementById('dashCountMapel'); if (elM) elM.textContent = cM;
+    var elDH = document.getElementById('dashCountDH'); if (elDH) elDH.textContent = cDH;
+    var elBA = document.getElementById('dashCountBA'); if (elBA) elBA.textContent = cBA;
+
+    // Audit Check
+    if (cDH !== cBA) {
+        var alertEl = document.getElementById('dashReconciliationAlert');
+        if (alertEl) {
+            document.getElementById('dashReconciliationText').textContent = 'Perhatian: Terdapat selisih dokumen (' + cDH + ' Daftar Hadir vs ' + cBA + ' Berita Acara). Lakukan rekonsiliasi untuk memeriksa kelengkapan sesi.';
+            alertEl.style.display = 'flex';
+        }
+    }
+
+    // Render Class Summary Table
+    var tbody = document.getElementById('dashClassTableBody');
+    if (tbody) {
+        var classes = (data && data.classes) || [];
+        if (classes.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem 1rem; color: var(--text-muted);">' +
+                '<div style="font-weight: 700; color: #334155; margin-bottom: 0.5rem;"><i class="bi bi-database-exclamation" style="font-size: 1.75rem; color: #f59e0b; display: block; margin-bottom: 0.25rem;"></i>Basis data master di Google Sheets masih kosong</div>' +
+                '<p style="font-size: 0.85rem; margin-bottom: 1rem;">Klik tombol di bawah untuk menulis dan menyinkronkan seluruh data resmi (Kelas, Siswa, Guru, Mapel, Template) ke spreadsheet.</p>' +
+                '<button type="button" class="btn btn-primary btn-sm" onclick="reseedAllMasterTables(loadDashboardStats)"><i class="bi bi-magic"></i> Inisialisasi Seluruh Data Master Otomatis</button>' +
+                '</td></tr>';
+        } else {
+            var html = '';
+            var students = (data && data.students) || [];
+            classes.forEach(function(cls, idx) {
+                var sCount = students.filter(function(st) { return String(st.class_id) === String(cls.id); }).length;
+                html += '<tr>' +
+                    '<td>' + (idx + 1) + '</td>' +
+                    '<td><strong>' + cls.nama_kelas + '</strong></td>' +
+                    '<td>' + (cls.tingkat || 'XII') + '</td>' +
+                    '<td>' + (cls.program_keahlian || '-') + '</td>' +
+                    '<td style="text-align: center;"><span class="badge" style="background: #e0e7ff; color: #4338ca; font-weight: 700; padding: 4px 8px; border-radius: 6px;">' + sCount + ' Siswa</span></td>' +
+                    '<td style="text-align: center;"><a href="javascript:void(0)" onclick="navigateTo(\'siswa\', { class_id: ' + cls.id + ' })" class="btn btn-secondary btn-sm" style="padding: 2px 8px; font-size: 0.75rem;"><i class="bi bi-eye"></i> Siswa</a></td>' +
+                    '</tr>';
+            });
+            tbody.innerHTML = html;
+        }
+    }
+
+    // Render Activity Logs
+    renderDashboardLogs((data && data.logs) || []);
+}
+
+function renderDashboardLogs(logsArray) {
+    var lbody = document.getElementById('dashLogsTableBody');
+    if (!lbody) return;
+    var logs = (Array.isArray(logsArray) ? logsArray : []).slice(-15).reverse();
+    if (logs.length === 0) {
+        lbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">Belum ada log aktivitas.</td></tr>';
+    } else {
+        var lHtml = '';
+        logs.forEach(function(l) {
+            lHtml += '<tr>' +
+                '<td style="white-space: nowrap;">' + (l.waktu || '-') + '</td>' +
+                '<td><span class="badge" style="background:#f1f5f9; color:#475569; font-weight:600;">' + (l.aktivitas || '-') + '</span></td>' +
+                '<td>' + (l.keterangan || '-') + '</td>' +
+                '<td style="text-align: center;"><button type="button" class="btn btn-danger-soft btn-sm" onclick="deleteSingleLog(' + l.id + ')" title="Hapus catatan log ini" style="padding: 2px 7px; font-size: 0.75rem;"><i class="bi bi-trash"></i></button></td>' +
+                '</tr>';
+        });
+        lbody.innerHTML = lHtml;
+    }
+}
+
+function confirmClearActivityLogs() {
+    showGlobalConfirmDialog(
+        'Bersihkan Seluruh Log',
+        'Apakah Anda yakin ingin menghapus seluruh catatan aktivitas sistem? Tindakan ini tidak dapat dibatalkan.',
+        function() {
+            var lbody = document.getElementById('dashLogsTableBody');
+            if (lbody) {
+                lbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 1.5rem; color: var(--text-muted);"><i class="bi bi-arrow-repeat spin"></i> Membersihkan &amp; memperbarui log...</td></tr>';
+            }
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    if (res && res.success) {
+                        if (Array.isArray(res.logs)) {
+                            if (window.AppStore && window.AppStore.data) window.AppStore.data.logs = res.logs;
+                            renderDashboardLogs(res.logs);
+                        }
+                        loadDashboardStats(true);
+                        showGlobalNotificationDialog('Berhasil', res.message || 'Log aktivitas berhasil dibersihkan.', 'success');
+                    } else {
+                        loadDashboardStats(true);
+                        showGlobalNotificationDialog('Gagal', (res && res.message) || 'Gagal membersihkan log.', 'danger');
+                    }
+                })
+                .withFailureHandler(function(err) {
+                    loadDashboardStats(true);
+                    showGlobalNotificationDialog('Gagal', err.message || err, 'danger');
+                })
+                .apiClearActivityLogs();
+        },
+        'Bersihkan Log',
+        true
+    );
+}
+
+function deleteSingleLog(id) {
+    showGlobalConfirmDialog(
+        'Hapus Catatan Log',
+        'Hapus catatan aktivitas ini?',
+        function() {
+            var lbody = document.getElementById('dashLogsTableBody');
+            if (lbody) {
+                lbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 1.5rem; color: var(--text-muted);"><i class="bi bi-arrow-repeat spin"></i> Memperbarui log...</td></tr>';
+            }
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    if (res && res.success) {
+                        if (Array.isArray(res.logs)) {
+                            if (window.AppStore && window.AppStore.data) window.AppStore.data.logs = res.logs;
+                            renderDashboardLogs(res.logs);
+                        }
+                        loadDashboardStats(true);
+                    } else {
+                        loadDashboardStats(true);
+                        showGlobalNotificationDialog('Gagal', (res && res.message) || 'Gagal menghapus log.', 'danger');
+                    }
+                })
+                .withFailureHandler(function(err) {
+                    loadDashboardStats(true);
+                    showGlobalNotificationDialog('Gagal', err.message || err, 'danger');
+                })
+                .apiDeleteActivityLog(id);
+        },
+        'Hapus',
+        true
+    );
+}
+
+function loadDashboardStats(forceRefresh) {
+    window.AppStore.loadInitialData(function(data) {
+        applyDashboardData(data);
+    }, !!forceRefresh);
+}
+
+function openDatabaseSpreadsheet() {
+    var sUrl = 'https://docs.google.com/spreadsheets/d/1bLVQn2TkwWjfDiFdZGocHjQfgB2YoUJ7Rd9fdYVG8WY/edit';
+    if (sUrl && sUrl.length > 10) {
+        window.open(sUrl, '_blank');
+        return;
+    }
+    google.script.run
+        .withSuccessHandler(function(res) {
+            var url = (res && (res.spreadsheetUrl || res.url));
+            if (url) {
+                window.open(url, '_blank');
+            } else {
+                showGlobalNotificationDialog('Info', 'Spreadsheet belum dapat dibuka: ' + (res.message || ''), 'warning');
+            }
+        })
+        .apiGetDatabaseInfo();
+}
+
+function openDriveFolderDashboard() {
+    google.script.run
+        .withSuccessHandler(function(res) {
+            if (res && res.driveUrl && res.driveUrl.length > 5) {
+                window.open(res.driveUrl, '_blank');
+            } else {
+                showGlobalNotificationDialog('Info', 'Tautan folder Google Drive belum dikonfigurasi di menu Pengaturan.', 'info');
+            }
+        })
+        .apiGetDatabaseInfo();
+}
+</script>
+</body>
+</html>
