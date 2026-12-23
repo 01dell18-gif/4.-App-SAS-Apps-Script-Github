@@ -68,6 +68,7 @@
 ## 4. Riwayat Pembaruan
 
 - **v2.1.4 / Build 81 (23 Desember 2026)**:
+  - **Mode Mobile Menu Template (`admin-template.html`, `admin-template-pakta.html`, `assets/app-core.js`)**: Memisahkan panel Formulir Template dan Pratinjau Berita Acara / Kertas A4 menggunakan `.mobile-tabs` (`switchMobileTab('form'/'preview')`) pada layar mobile (`<= 1023px`) seperti pada menu DHBA.
   - **Footer & Modal Riwayat Versi (`assets/config.js`, `assets/app-core.js`, `assets/app-theme.css`)**: Menambahkan footer pada halaman publik & admin dengan tombol versi yang menampilkan minimal 3 riwayat pembaruan versi terbaru dalam bahasa ringkas.
   - **Dropdown Profil Header**: Mengubah chip profil di header admin menjadi menu dropdown cepat (**Profil Akun**, **Keamanan Password**, **Hapus Cache & Segarkan**, dan **Keluar Akun**).
   - **Keselarasan Dokumentasi & GitHub**: Menyelaraskan `push-otomatis.cmd`, `README.md`, `README_DEPLOY.md`, dan `Catatan.md`, serta menghubungkan repository ke GitHub (`https://github.com/01dell18-gif/4.-App-SAS-Apps-Script-Github.git`).

@@ -1010,9 +1010,22 @@
       if (prevEl) prevEl.style.display = 'block';
       if (typeof global.updateLivePreview === 'function') global.updateLivePreview();
       if (typeof global.updatePiLivePreview === 'function') global.updatePiLivePreview();
+      if (typeof global.updateLiveSimulation === 'function') global.updateLiveSimulation();
+      if (typeof global.autoFitVisibleA4Previews === 'function') {
+        setTimeout(global.autoFitVisibleA4Previews, 40);
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
+
+  window.addEventListener('resize', function () {
+    if (window.innerWidth >= 1024) {
+      var pf = document.getElementById('panelForm');
+      var pp = document.getElementById('panelPreview');
+      if (pf) pf.style.display = '';
+      if (pp) pp.style.display = '';
+    }
+  });
 
   global.closePublicMobileDrawer = function () {
     var drawer = document.getElementById('publicMobileDrawer');

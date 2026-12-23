@@ -171,9 +171,15 @@
             </button>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start;">
+        <!-- Mobile Tabs Switcher -->
+        <div class="mobile-tabs">
+            <button type="button" class="mobile-tab-btn active" data-tab="form" onclick="switchMobileTab('form')"><i class="bi bi-pencil-square"></i> Formulir Template</button>
+            <button type="button" class="mobile-tab-btn" data-tab="preview" onclick="switchMobileTab('preview')"><i class="bi bi-file-earmark-pdf"></i> Pratinjau Kertas A4</button>
+        </div>
+
+        <div class="split-layout">
             <!-- KOLOM KIRI: FORMULIR PENGATURAN TEMPLATE -->
-            <div>
+            <div class="panel-form" id="panelForm">
                 <form id="formTemplatePakta" onsubmit="handleSaveTemplatePakta(event)">
                     <input type="hidden" id="tpl_id" value="1">
                     <input type="hidden" id="tpl_jenis_pakta" value="pengawas">
@@ -316,8 +322,8 @@
             </div>
 
             <!-- KOLOM KANAN: PRATINJAU KERTAS A4 SIMULASI REAL-TIME -->
-            <div>
-                <div class="card panel-preview" id="panelPreviewTemplate" style="margin-bottom: 1.25rem; display: block !important; height: auto !important; overflow: visible !important; background: #ffffff; border: 1px solid var(--border); padding: 0;">
+            <div class="panel-preview" id="panelPreview">
+                <div class="card" id="panelPreviewTemplate" style="margin-bottom: 1.25rem; display: block !important; height: auto !important; overflow: visible !important; background: #ffffff; border: 1px solid var(--border); padding: 0;">
                     <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
                         <span class="card-title"><i class="bi bi-file-earmark-pdf"></i> Pratinjau Kertas A4 (Live Simulation)</span>
                         <button type="button" class="btn btn-secondary btn-sm btn-a4-fit" onclick="toggleZoomSimulation(this)">
