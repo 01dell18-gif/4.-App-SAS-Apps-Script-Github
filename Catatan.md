@@ -68,6 +68,7 @@
 ## 4. Riwayat Pembaruan
 
 - **v2.1.4 / Build 81 (23 Desember 2026)**:
+  - **Perbaikan Halaman Login & Footer Fixed (`login.html`, `assets/app-theme.css`)**: Mengatur `flex-direction: column` pada `login.html`, memperbaiki overlap ikon input username/password di mode mobile (`padding-left: 2.5rem !important`), serta membuat `.app-footer` tampil `fixed` di bagian bawah layar pada seluruh menu (desktop di `bottom: 0`, mobile tepat di atas bottom nav) tanpa menutupi isi menu.
   - **Mode Mobile Menu Template (`admin-template.html`, `admin-template-pakta.html`, `assets/app-core.js`)**: Memisahkan panel Formulir Template dan Pratinjau Berita Acara / Kertas A4 menggunakan `.mobile-tabs` (`switchMobileTab('form'/'preview')`) pada layar mobile (`<= 1023px`) seperti pada menu DHBA.
   - **Footer & Modal Riwayat Versi (`assets/config.js`, `assets/app-core.js`, `assets/app-theme.css`)**: Menambahkan footer pada halaman publik & admin dengan tombol versi yang menampilkan minimal 3 riwayat pembaruan versi terbaru dalam bahasa ringkas.
   - **Dropdown Profil Header**: Mengubah chip profil di header admin menjadi menu dropdown cepat (**Profil Akun**, **Keamanan Password**, **Hapus Cache & Segarkan**, dan **Keluar Akun**).

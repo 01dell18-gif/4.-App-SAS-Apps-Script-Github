@@ -4028,13 +4028,39 @@ body.sidebar-collapsed .admin-main {
     margin: 0.3rem 0;
 }
 
-/* App Footer */
+/* App Footer (Fixed di bagian bawah layar tanpa mengganggu isi menu) */
 .app-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
     width: 100%;
-    margin-top: 2rem;
-    padding: 1rem 1.25rem;
+    z-index: 900;
+    margin-top: 0;
+    padding: 0.6rem 1.25rem;
     border-top: 1px solid #e2e8f0;
-    background: #ffffff;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+}
+
+@media (min-width: 901px) {
+    .admin-sidebar-layout .app-footer {
+        left: var(--sidebar-width, 260px);
+        width: auto;
+        transition: left 0.25s var(--flat-ease);
+    }
+    body.sidebar-collapsed .admin-sidebar-layout .app-footer {
+        left: 0;
+    }
+    main.admin-main {
+        padding-bottom: 64px !important;
+    }
+    body[data-page="index"],
+    body[data-page="dhba"],
+    body[data-page="arsip"],
+    body[data-page="pakta-integritas"] {
+        padding-bottom: 64px !important;
+    }
 }
 
 .app-footer-inner {
@@ -4165,12 +4191,34 @@ body.sidebar-collapsed .admin-main {
 
 @media (max-width: 900px) {
     .app-footer {
-        margin-bottom: 64px;
-        padding: 0.85rem 1rem;
+        position: fixed;
+        bottom: 58px;
+        left: 0;
+        right: 0;
+        padding: 0.35rem 0.75rem;
+        z-index: 900;
     }
     .app-footer-inner {
-        justify-content: center;
-        text-align: center;
+        justify-content: space-between;
+        gap: 0.4rem;
+    }
+    .app-footer-copy {
+        font-size: 0.7rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 65%;
+    }
+    .footer-version-pill {
+        padding: 0.2rem 0.55rem;
+        font-size: 0.7rem;
+    }
+    main.admin-main,
+    body[data-page="index"],
+    body[data-page="dhba"],
+    body[data-page="arsip"],
+    body[data-page="pakta-integritas"] {
+        padding-bottom: calc(106px + env(safe-area-inset-bottom, 0px)) !important;
     }
     .header-profile-dropdown-wrap .user-profile-chip {
         padding: 0.2rem 0.45rem 0.2rem 0.2rem;
